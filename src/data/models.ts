@@ -1,0 +1,81 @@
+/**
+ * Modelul de date JARVIS.
+ * Toate entitățile au id (UUID), createdAt, updatedAt (ms) și deletedAt opțional
+ * (ștergere „soft” — esențial ca sincronizarea Firebase să nu „învie” elemente șterse).
+ */
+export interface BaseEntity {
+  id: string
+  createdAt: number
+  updatedAt: number
+  deletedAt?: number
+}
+
+/** Câmpurile pe care le dai la creare (restul le completează repo-ul). */
+export type NewEntity<T extends BaseEntity> = Omit<T, keyof BaseEntity>
+/** Câmpurile modificabile. */
+export type EntityPatch<T extends BaseEntity> = Partial<NewEntity<T>>
+
+export type ProjectStatus = 'activ' | 'pauza' | 'gata' | 'arhivat'
+
+export interface Project extends BaseEntity {
+  name: string
+  color: string
+  status: ProjectStatus
+  description: string
+  /** ultima dată când ai lucrat la proiect (pt. briefing / „continuă”) */
+  lastOpenedAt?: number
+}
+
+export type Priority = 1 | 2 | 3 // 1 = mare, 2 = medie, 3 = mică
+
+export interface Subtask { id: string; title: string; done: boolean }
+
+export type Recurrence =
+  | { kind: 'zilnic' }
+  | { kind: 'saptamanal'; days: number[] } // 0 = duminică … 6 = sâmbătă
+
+export interface Task extends BaseEntity {
+  title: string
+  notes: string
+  priority: Priority
+  /** termen (ms); dacă hasTime e false contează doar ziua */
+  dueAt?: number
+  hasTime: boolean
+  projectId?: string
+  subtasks: Subtask[]
+  recurrence?: Recurrence
+  done: boolean
+  doneAt?: number
+}
+
+export interface Note extends BaseEntity {
+  title: string
+  body: string // markdown simplu
+  tags: string[]
+  pinned: boolean
+  projectId?: string
+}
+
+export interface Settings {
+  displayName: string
+  addressAs: 'domnule' | 'Vic'
+  voiceOn: boolean
+  voiceRate: number
+  soundsOn: boolean
+  briefingHour: number
+  lastBriefingDate?: string
+  /** proiectele inițiale au fost create */
+  seeded: boolean
+  updatedAt: number
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  displayName: 'Vic',
+  addressAs: 'domnule',
+  voiceOn: true,
+  voiceRate: 1,
+  soundsOn: true,
+  briefingHour: 7,
+  seeded: false,
+  updatedAt: 0,
+}

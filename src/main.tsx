@@ -13,6 +13,7 @@ import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-ext-600.css'
 import './index.css'
 import App from './App'
+import { ReposProvider } from './data'
 
 // Service worker: aplicația merge offline și se actualizează singură
 registerSW({ immediate: true })
@@ -20,8 +21,10 @@ registerSW({ immediate: true })
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* HashRouter: URL-uri de forma #/taskuri → fără 404 pe GitHub Pages */}
-    <HashRouter>
-      <App />
-    </HashRouter>
+    <ReposProvider>
+      <HashRouter>
+        <App />
+      </HashRouter>
+    </ReposProvider>
   </StrictMode>,
 )

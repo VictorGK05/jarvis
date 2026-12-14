@@ -1,0 +1,43 @@
+import type { BaseEntity, EntityPatch, NewEntity, Note, Project, Settings, Task } from './models'
+
+/**
+ * INTERFEȚELE stratului de date. Componentele folosesc DOAR acestea (prin useRepos()).
+ * Acum sunt implementate cu Dexie (local/), în Etapa 6 cu Firestore (firebase/).
+ */
+export interface CollectionRepo<T extends BaseEntity> {
+  /** elementele neșterse */
+  list(): Promise<T[]>
+  get(id: string): Promise<T | undefined>
+  create(input: NewEntity<T>): Promise<T>
+  update(id: string, patch: EntityPatch<T>): Promise<T>
+  /** ștergere soft (setează deletedAt) */
+  remove(id: string): Promise<void>
+  /** anulează o ștergere (pt. „anulează”) */
+  restore(id: string): Promise<void>
+  /** ascultă schimbările live; returnează funcția de dezabonare */
+  watch(cb: (items: T[]) => void): () => void
+}
+
+export interface CompleteResult { task: Task; next?: Task }
+
+export interface TasksRepo extends CollectionRepo<Task> {
+  /** bifează; dacă e recurent, creează următoarea apariție */
+  complete(id: string): Promise<CompleteResult>
+  uncomplete(id: string): Promise<Task>
+}
+
+export type ProjectsRepo = CollectionRepo<Project>
+export type NotesRepo = CollectionRepo<Note>
+
+export interface SettingsRepo {
+  get(): Promise<Settings>
+  update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<Settings>
+  watch(cb: (s: Settings) => void): () => void
+}
+
+export interface Repos {
+  tasks: TasksRepo
+  projects: ProjectsRepo
+  notes: NotesRepo
+  settings: SettingsRepo
+}

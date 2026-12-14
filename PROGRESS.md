@@ -3,7 +3,10 @@
 ## Stare
 - [x] Etapa 0 — Plan (vezi `docs/PLAN.md`)
 - [x] Etapa 1 — Schelet + PWA + design HUD + workflow deploy  ← cod gata, NEPUBLICAT încă (lipsește repo-ul)
-- [ ] Etapa 2 — Taskuri, notițe, proiecte
+- [ ] Etapa 2 — Taskuri, notițe, proiecte (în lucru)
+  - [x] 2a — stratul de date (interfețe + Dexie + teste)
+  - [ ] 2b — Proiecte + Taskuri (UI)  ← URMEAZĂ
+  - [ ] 2c — Notițe (UI)
 - [ ] Etapa 3 — Parser + voce + teste
 - [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
@@ -24,6 +27,16 @@
 - `.github/workflows/deploy.yml`: npm ci → teste → build cu BASE_PATH=/<nume-repo>/ → GitHub Pages.
 - Verificat local: build OK, 5 teste OK, 0 erori în consolă (mobil Pixel 7 + PC 1366px).
 
+## Etapa 2a — ce s-a făcut
+- `src/data/models.ts`: BaseEntity (id UUID, createdAt, updatedAt, deletedAt), Project, Task (prioritate, termen, subtaskuri, recurență), Note, Settings.
+- `src/data/repos.ts`: interfețele CollectionRepo, TasksRepo (complete/uncomplete), ProjectsRepo, NotesRepo, SettingsRepo, Repos.
+- `src/data/local/`: adaptorul Dexie (ștergere soft, restore pt. undo, watch live cu liveQuery).
+- `src/data/logic/tasks.ts`: recurență (nextOccurrence), filtre Azi/Următoarele/Toate/Finalizate, sortare, restanțe, progres proiect.
+- `src/data/seed.ts`: proiectele inițiale (Shrink Ray, Printuri 3D, Kuma), o singură dată.
+- `src/data/index.tsx`: ReposProvider, useRepos(), useLive() — singura cale din UI spre date.
+- Test de arhitectură: modulele/UI nu au voie să importe Dexie/Firebase direct.
+- 26 teste OK, build OK, 0 erori în consolă, proiectele inițiale verificate în browser.
+
 ## Pași manuali pentru Vic (în așteptare)
 1. Creează repo public `jarvis` pe GitHub, cu README.
 2. Settings → Pages → Source: **GitHub Actions**.
@@ -32,9 +45,11 @@ Apoi Claude: atașează repo-ul, face push (codul local suprascrie README-ul ini
 
 ## Următorii pași concreți
 1. Push pe GitHub + verificare workflow + link (finalizarea Etapei 1).
-2. Etapa 2: `src/data/` (models.ts, repos.ts, adaptor Dexie, hook useRepos), module Taskuri/Notițe/Proiecte, proiectele inițiale.
+2. Etapa 2b: pagina Proiecte (listă, culoare, status, progres %, detalii cu taskuri) + pagina Taskuri (vizualizări Azi/Următoarele/Toate/Finalizate, formular: prioritate, termen, proiect, subtaskuri, recurență).
+3. Etapa 2c: Notițe (markdown simplu, etichete, căutare, fixare, legate de proiecte, salvare automată cu debounce).
 
 ## Decizii
+- Vic creează repo-ul GitHub mai târziu; până atunci: commit local + arhivă zip trimisă după fiecare sub-etapă.
 - Design 3D = șabloane parametrice + three.js (gratuit, fără AI). Vezi `docs/PLAN.md` §6.
 - Mod AI = etapă opțională 8, cheie gratuită introdusă în Setări, salvată doar local.
 - Orbitron nu are ș/ț/ă → folosit doar la logo; titluri în Rajdhani.
