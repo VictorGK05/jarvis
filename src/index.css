@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Paleta HUD Iron Man */
+@theme {
+  --color-bg: #03080c;
+  --color-panel: #071520;
+  --color-line: #0e3a4a;
+  --color-cyan: #00e5ff;
+  --color-cyan-dim: #0aa3b8;
+  --color-gold: #ffb627;
+  --color-alert: #ff4d3d;
+  --color-text: #d8f6ff;
+  --color-muted: #6f9aa8;
+  --font-hud: "Rajdhani", system-ui, sans-serif;
+  --font-logo: "Orbitron", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  /* grilă HUD discretă */
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 229, 255, 0.08), transparent 60%),
+    linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+}
+
+@layer components {
+  .hud-panel {
+    @apply relative rounded-xl border border-line bg-panel/70 backdrop-blur-sm;
+    box-shadow: inset 0 0 24px rgba(0, 229, 255, 0.04), 0 0 0 1px rgba(0, 229, 255, 0.03);
+  }
+  .hud-title { @apply font-hud font-semibold uppercase tracking-[0.2em] text-cyan; }
+  .hud-logo { @apply font-logo font-bold uppercase tracking-[0.25em] text-cyan; }
+  .glow { text-shadow: 0 0 12px rgba(0, 229, 255, 0.6); }
+  .glow-box { box-shadow: 0 0 18px rgba(0, 229, 255, 0.35); }
+}
+
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

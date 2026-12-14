@@ -1,0 +1,37 @@
+import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import type { IconName } from '../ui/Icon'
+
+/**
+ * Registrul modulelor. Un modul nou (ex. filament 3D, comenzi Kuma)
+ * = un folder în src/modules/ + o intrare aici. Navigația se construiește automat.
+ */
+export interface ModuleDef {
+  id: string
+  path: string
+  title: string
+  icon: IconName
+  /** 'primary' = în bara de jos pe mobil; 'more' = în meniul „Mai mult” */
+  nav: 'primary' | 'more'
+  Component: LazyExoticComponent<ComponentType>
+}
+
+/** Pagină temporară pentru modulele care vin în etapele următoare. */
+const soon = (title: string, stage: string) =>
+  lazy(async () => {
+    const { default: Placeholder } = await import('./placeholder/Placeholder')
+    return { default: () => createElement(Placeholder, { title, stage }) }
+  })
+
+export const modules: ModuleDef[] = [
+  { id: 'home', path: '/', title: 'Acasă', icon: 'home', nav: 'primary', Component: lazy(() => import('./home/HomePage')) },
+  { id: 'tasks', path: '/taskuri', title: 'Taskuri', icon: 'tasks', nav: 'primary', Component: soon('Taskuri', 'Etapa 2') },
+  { id: 'notes', path: '/notite', title: 'Notițe', icon: 'notes', nav: 'primary', Component: soon('Notițe', 'Etapa 2') },
+  { id: 'projects', path: '/proiecte', title: 'Proiecte', icon: 'projects', nav: 'more', Component: soon('Proiecte', 'Etapa 2') },
+  { id: 'habits', path: '/obiceiuri', title: 'Obiceiuri', icon: 'habits', nav: 'more', Component: soon('Obiceiuri', 'Etapa 4') },
+  { id: 'focus', path: '/focus', title: 'Focus', icon: 'focus', nav: 'more', Component: soon('Focus', 'Etapa 4') },
+  { id: 'weather', path: '/vreme', title: 'Vreme', icon: 'weather', nav: 'more', Component: soon('Vreme', 'Etapa 4') },
+  { id: 'design', path: '/design3d', title: 'Design 3D', icon: 'design', nav: 'more', Component: soon('Design 3D', 'Etapa 4b') },
+  { id: 'search', path: '/cautare', title: 'Căutare', icon: 'search', nav: 'more', Component: soon('Căutare', 'Etapa 5') },
+  { id: 'devices', path: '/dispozitive', title: 'Dispozitive', icon: 'devices', nav: 'more', Component: soon('Dispozitive', 'Etapa 5') },
+  { id: 'settings', path: '/setari', title: 'Setări', icon: 'settings', nav: 'more', Component: soon('Setări', 'Etapa 5') },
+]
