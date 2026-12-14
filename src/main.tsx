@@ -16,7 +16,8 @@ import App from './App'
 import { ReposProvider } from './data'
 
 // Service worker: aplicația merge offline și se actualizează singură
-registerSW({ immediate: true })
+// (în previzualizarea din Claude service worker-ele sunt blocate → VITE_NO_SW)
+if (!import.meta.env.VITE_NO_SW && 'serviceWorker' in navigator) registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

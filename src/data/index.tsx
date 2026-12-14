@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Repos } from './repos'
-import { createLocalRepos } from './local'
+import { createLocalRepos, openLocalDB } from './local'
 import { seedIfNeeded } from './seed'
 
 /**
@@ -10,10 +10,15 @@ import { seedIfNeeded } from './seed'
 const ReposCtx = createContext<Repos | null>(null)
 
 export function ReposProvider({ children, repos }: { children: ReactNode; repos?: Repos }) {
-  const [value] = useState<Repos>(() => repos ?? createLocalRepos())
+  const [value, setValue] = useState<Repos | undefined>(repos)
   useEffect(() => {
-    seedIfNeeded(value).catch((e) => console.error('Seed eșuat', e))
+    if (value) return
+    openLocalDB().then((db) => setValue(createLocalRepos(db)))
   }, [value])
+  useEffect(() => {
+    if (value) seedIfNeeded(value).catch((e) => console.error('Seed eșuat', e))
+  }, [value])
+  if (!value) return null
   return <ReposCtx.Provider value={value}>{children}</ReposCtx.Provider>
 }
 

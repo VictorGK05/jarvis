@@ -44,6 +44,10 @@
 - Registru: rute ascunse (`nav: 'hidden'`).
 - 32 teste OK, build OK, flux e2e în browser (creare/bifare task, proiect) fără erori în consolă.
 
+## Previzualizare în Claude
+- Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
+- În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
+
 ## Pași manuali pentru Vic (în așteptare)
 1. Creează repo public `jarvis` pe GitHub, cu README.
 2. Settings → Pages → Source: **GitHub Actions**.

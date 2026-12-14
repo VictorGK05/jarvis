@@ -54,3 +54,21 @@ export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.n
     settings: new DexieSettings(db, now),
   }
 }
+
+/**
+ * Deschide IndexedDB. Dacă browserul îl blochează (mod privat, cadru restricționat),
+ * folosim o bază în memorie — aplicația merge, dar datele nu se păstrează după închidere.
+ */
+export async function openLocalDB(): Promise<JarvisDB> {
+  try {
+    const db = new JarvisDB()
+    await db.open()
+    return db
+  } catch {
+    console.info('IndexedDB indisponibil — date doar în memorie pentru această sesiune.')
+    const { indexedDB, IDBKeyRange } = await import('fake-indexeddb')
+    const db = new JarvisDB('jarvis', { indexedDB, IDBKeyRange })
+    await db.open()
+    return db
+  }
+}
