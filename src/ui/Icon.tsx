@@ -16,6 +16,11 @@ const paths = {
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   send: 'M4 12l16-8-6 16-2-7z',
   close: 'M6 6l12 12M18 6L6 18',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12l5 5 9-10',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  back: 'M15 5l-7 7 7 7',
+  repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
 } as const
 
 export type IconName = keyof typeof paths

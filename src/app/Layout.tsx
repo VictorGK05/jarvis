@@ -25,8 +25,8 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-panel/60 p-4 md:flex">
         <div className="hud-logo glow mb-8 px-2 text-lg">J.A.R.V.I.S.</div>
         <nav className="flex flex-col gap-1">
-          {modules.map((m) => (
-            <NavLink key={m.id} to={m.path} end
+          {modules.filter((m) => m.nav !== 'hidden').map((m) => (
+            <NavLink key={m.id} to={m.path} end={m.path === '/'}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${isActive ? 'bg-cyan/10 text-cyan glow' : 'text-muted hover:text-text'}`}>
               <Icon name={m.icon} className="h-5 w-5" />{m.title}

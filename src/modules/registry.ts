@@ -11,7 +11,7 @@ export interface ModuleDef {
   title: string
   icon: IconName
   /** 'primary' = în bara de jos pe mobil; 'more' = în meniul „Mai mult” */
-  nav: 'primary' | 'more'
+  nav: 'primary' | 'more' | 'hidden'
   Component: LazyExoticComponent<ComponentType>
 }
 
@@ -24,9 +24,10 @@ const soon = (title: string, stage: string) =>
 
 export const modules: ModuleDef[] = [
   { id: 'home', path: '/', title: 'Acasă', icon: 'home', nav: 'primary', Component: lazy(() => import('./home/HomePage')) },
-  { id: 'tasks', path: '/taskuri', title: 'Taskuri', icon: 'tasks', nav: 'primary', Component: soon('Taskuri', 'Etapa 2') },
+  { id: 'tasks', path: '/taskuri', title: 'Taskuri', icon: 'tasks', nav: 'primary', Component: lazy(() => import('./tasks/TasksPage')) },
   { id: 'notes', path: '/notite', title: 'Notițe', icon: 'notes', nav: 'primary', Component: soon('Notițe', 'Etapa 2') },
-  { id: 'projects', path: '/proiecte', title: 'Proiecte', icon: 'projects', nav: 'more', Component: soon('Proiecte', 'Etapa 2') },
+  { id: 'projects', path: '/proiecte', title: 'Proiecte', icon: 'projects', nav: 'more', Component: lazy(() => import('./projects/ProjectsPage')) },
+  { id: 'project', path: '/proiecte/:id', title: 'Proiect', icon: 'projects', nav: 'hidden', Component: lazy(() => import('./projects/ProjectDetail')) },
   { id: 'habits', path: '/obiceiuri', title: 'Obiceiuri', icon: 'habits', nav: 'more', Component: soon('Obiceiuri', 'Etapa 4') },
   { id: 'focus', path: '/focus', title: 'Focus', icon: 'focus', nav: 'more', Component: soon('Focus', 'Etapa 4') },
   { id: 'weather', path: '/vreme', title: 'Vreme', icon: 'weather', nav: 'more', Component: soon('Vreme', 'Etapa 4') },
