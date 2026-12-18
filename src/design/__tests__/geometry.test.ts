@@ -24,3 +24,17 @@ describe('geometrie', () => {
     expect(new DataView(stl).getUint32(80, true)).toBe(12)
   })
 })
+
+import { renderBuffers } from '../geometry'
+describe('date de randare', () => {
+  it('centrează pe platou', () => {
+    const { positions, size } = renderBuffers(meshOf([{ kind: 'box', size: [10, 20, 30], at: [5, 5, 5] }]))
+    expect(positions.length).toBe(12 * 9)
+    expect(size).toEqual([10, 20, 30])
+    const xs = [...positions].filter((_, i) => i % 3 === 0)
+    const zs = [...positions].filter((_, i) => i % 3 === 2)
+    expect(Math.min(...xs)).toBe(-5)
+    expect(Math.max(...xs)).toBe(5)
+    expect(Math.min(...zs)).toBe(0)
+  })
+})

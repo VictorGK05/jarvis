@@ -140,3 +140,17 @@ export function toSTL(tris: Vec3[][], name = 'jarvis'): ArrayBuffer {
   }
   return buf
 }
+
+/**
+ * Date pentru randare: poziții plate (x,y,z pe vârf) cu modelul centrat pe platou
+ * (centru XY în 0, baza la z = 0) + dimensiuni.
+ */
+export function renderBuffers(tris: Vec3[][]): { positions: Float32Array; size: Vec3 } {
+  const b = bounds(tris)
+  const cx = (b.min[0] + b.max[0]) / 2
+  const cy = (b.min[1] + b.max[1]) / 2
+  const positions = new Float32Array(tris.length * 9)
+  let o = 0
+  for (const t of tris) for (const p of t) { positions[o++] = p[0] - cx; positions[o++] = p[1] - cy; positions[o++] = p[2] - b.min[2] }
+  return { positions, size: b.size }
+}

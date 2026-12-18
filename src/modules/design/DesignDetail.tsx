@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLive, useRepos } from '../../data'
 import type { Design3D } from '../../data/models'
@@ -8,6 +8,13 @@ import { MATERIALS, MATERIAL_IDS, type MaterialId } from '../../design/materials
 import { previousVersion, withVersion } from '../../design/designs'
 import { Icon } from '../../ui/Icon'
 import { inputCls } from '../../ui/Modal'
+import { meshOf, renderBuffers } from '../../design/geometry'
+
+const DesignViewer = lazy(() => import('./DesignViewer'))
+
+function hasWebGL(): boolean {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') ?? c.getContext('webgl')) } catch { return false }
+}
 
 const bar = (n: number) => '▮'.repeat(n) + '▯'.repeat(5 - n)
 
@@ -21,13 +28,26 @@ export default function DesignDetail() {
   const dragging = useRef(false)
   const [name, setName] = useState('')
   useEffect(() => { if (d) setName(d.name) }, [d?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const webgl = useMemo(hasWebGL, [])
+  const tmpl = d ? templateById(d.templateId) : undefined
+  // parametrii afișați: locali (răspuns instant la slider), sincronizați din baza de date
+  const [params, setParams] = useState<Record<string, number>>()
+  const savedKey = d ? JSON.stringify(d.params) : ''
+  useEffect(() => { if (d) setParams(d.params) }, [savedKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const buffers = useMemo(() => (tmpl && params ? renderBuffers(meshOf(tmpl.build(params))) : undefined), [params, tmpl])
 
   if (!all) return null
   if (!d) return <p className="p-6 text-muted">Designul nu există, domnule.</p>
   const t = templateById(d.templateId)
   if (!t) return <p className="p-6 text-muted">Șablon necunoscut: {d.templateId}</p>
   const mat = d.material as MaterialId
-  const e = estimate(t, d.params, mat, d.infill)
+  const P = params ?? d.params
+  const setParam = (key: string, v: number, version: boolean) => {
+    const next = { ...P, [key]: v }
+    setParams(next)
+    void change({ params: next }, version)
+  }
+  const e = estimate(t, P, mat, d.infill)
   const m = MATERIALS[mat]
 
   const change = (patch: Partial<Pick<Design3D, 'params' | 'material' | 'infill'>>, version = true) =>
@@ -44,11 +64,17 @@ export default function DesignDetail() {
       </div>
       <p className="mt-1 text-xs text-muted">{t.name} · {t.description}</p>
 
-      <div className="hud-panel mt-4 flex h-40 items-center justify-center text-center text-sm text-muted">
-        <div>
-          <p className="font-hud text-3xl font-semibold text-cyan glow">{e.size.map((x) => Math.round(x)).join(' × ')}<span className="text-base"> mm</span></p>
-          <p className="mt-1 text-xs">Vizualizarea 3D vine în Etapa 4b.2</p>
-        </div>
+      <div className="hud-panel mt-4 h-72 overflow-hidden md:h-96">
+        {webgl && buffers ? (
+          <Suspense fallback={<p className="flex h-full items-center justify-center text-sm text-muted">Se încarcă vizualizarea 3D…</p>}>
+            <DesignViewer positions={buffers.positions} size={buffers.size} color={m.color} />
+          </Suspense>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="font-hud text-3xl font-semibold text-cyan glow">{e.size.map((x) => Math.round(x)).join(' × ')}<span className="text-base"> mm</span></p>
+            <p className="mt-1 text-xs text-muted">Browserul nu are WebGL — vizualizarea 3D nu e disponibilă.</p>
+          </div>
+        )}
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-center md:grid-cols-4">
@@ -62,14 +88,14 @@ export default function DesignDetail() {
         {t.params.map((p) => (
           <label key={p.key} className="block">
             <div className="flex justify-between text-sm"><span>{p.label}</span>
-              <span className="text-cyan">{p.unit === 'da/nu' ? (d.params[p.key] ? 'da' : 'nu') : `${d.params[p.key]} ${p.unit}`}</span></div>
+              <span className="text-cyan">{p.unit === 'da/nu' ? (P[p.key] ? 'da' : 'nu') : `${P[p.key]} ${p.unit}`}</span></div>
             {p.unit === 'da/nu' ? (
-              <input type="checkbox" checked={!!d.params[p.key]} onChange={(ev) => void change({ params: { ...d.params, [p.key]: ev.target.checked ? 1 : 0 } })} className="mt-1 h-5 w-5 accent-cyan" />
+              <input type="checkbox" checked={!!P[p.key]} onChange={(ev) => setParam(p.key, ev.target.checked ? 1 : 0, true)} className="mt-1 h-5 w-5 accent-cyan" />
             ) : (
-              <input type="range" min={p.min} max={p.max} step={p.step} value={d.params[p.key]} className="w-full accent-cyan"
+              <input type="range" min={p.min} max={p.max} step={p.step} value={P[p.key]} className="w-full accent-cyan"
                 onPointerDown={() => { dragging.current = false }}
                 onChange={(ev) => {
-                  void change({ params: { ...d.params, [p.key]: clampParam(p, Number(ev.target.value)) } }, !dragging.current)
+                  setParam(p.key, clampParam(p, Number(ev.target.value)), !dragging.current)
                   dragging.current = true
                 }}
                 onPointerUp={() => { dragging.current = false }} />
@@ -101,7 +127,7 @@ export default function DesignDetail() {
 
       <div className="hud-panel mt-3 p-4">
         <h2 className="hud-title text-sm">Recomandări</h2>
-        <ul className="mt-2 space-y-1 text-sm">{recommendations(t, d.params, mat, d.infill).map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
+        <ul className="mt-2 space-y-1 text-sm">{recommendations(t, P, mat, d.infill).map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
       </div>
 
       <div className="mt-4 flex gap-2">
