@@ -1,3 +1,4 @@
+import { matchTemplate } from '../design/match'
 import { parseDate } from './dates'
 import { readNumber } from './dates'
 import { similarity, tokenize, type Tokens } from './tokens'
@@ -139,6 +140,20 @@ function dayFromTokens(t: Tokens, now: number): number {
   return Math.round((a.getTime() - b.getTime()) / 86400000)
 }
 
+/** „vreau să fac un design 3D pentru un suport de telefon” → „suport de telefon” */
+export function designQuery(s: string): string {
+  return s
+    .replace(/^(vreau|as vrea|hai|am nevoie|imi trebuie|fa-mi|fa|creeaza|proiecteaza|modeleaza)( sa| de)?( (fac|facem|printez|printam|imprim|modelez|proiectez|creez))?( si)?\s*/, '')
+    .replace(/(^|\s)(un|o) (design|model|proiect)( 3d)?\s*(:|nou)?\s*/, ' ')
+    .replace(/(^|\s)(design|model)( 3d)?(\s|$)/, ' ')
+    .replace(/(^|\s)3d(\s|$)/, ' ')
+    .replace(/^\s*(proiect\s*:?|:)\s*/, '')
+    .replace(/^\s*(pentru|de|cu)\s+/, '')
+    .replace(/^\s*(un|o|niste)\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 export function parse(text: string, ctx: ParseContext): Command {
   const t = stripFiller(tokenize(text))
   const n = t.norm
@@ -227,9 +242,13 @@ export function parse(text: string, ctx: ParseContext): Command {
   }
 
   // ── design 3D ────────────────────────────────────────────
-  if (/(^|\s)(3d|design|proiectez|modelez|printez|imprim)/.test(s) && /^(vreau|as vrea|hai|fa|creeaza|proiecteaza|modeleaza|design|am nevoie|imi trebuie|un|o)/.test(s)) {
-    const q = textFrom(t, 0).replace(/^.*?(?:design(?:\s+3d)?|3d|model(?:ul)?|proiect(?:ul)?)\s*(?:pentru|de|:)?\s*/i, '')
-    return { intent: 'design.new', query: q || textFrom(t, 0) }
+  {
+    const wants = /^(vreau|as vrea|hai|fa|fa-mi|creeaza|proiecteaza|modeleaza|design|model|am nevoie|imi trebuie|un|o)/.test(s)
+    const says3d = /(^|\s)(3d|design|proiectez|modelez|printez|printam|imprim|printa)/.test(s)
+    if (wants && (says3d || (/(^|\s)(fac|facem|fa-mi|creeaza|proiect)/.test(s) && matchTemplate(s).template))) {
+      const q = designQuery(normalize(text).replace(/[:,.!?]/g, ' ').replace(/\s+/g, ' ').trim())
+      return { intent: 'design.new', query: q || s }
+    }
   }
 
   // ── ștergere ─────────────────────────────────────────────

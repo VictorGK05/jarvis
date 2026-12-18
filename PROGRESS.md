@@ -16,7 +16,10 @@
   - [x] 4.2 — Obiceiuri
   - [x] 4.3 — Focus
   - [x] 4.4 — Briefing
-- [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)  ← URMEAZĂ
+- [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)  ← ÎN LUCRU
+  - [x] 4b.1 — date + șabloane + materiale + estimări + pagini (fără 3D)
+  - [ ] 4b.2 — vizualizare 3D (three.js, încărcat leneș)
+  - [ ] 4b.3 — comenzi de modificare + export STL
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
 - [ ] Etapa 7 — README final
@@ -107,6 +110,15 @@
 - `src/modules/briefing/BriefingCard.tsx` pe Acasă: apare singur o dată pe zi, linii clicabile spre module, „Citește-mi” (voce + reactor), „Am înțeles”; buton „Arată briefingul zilei” pentru redeschidere.
 - 163 teste OK; e2e (apare la prima deschidere, dispare după „Am înțeles” și reîncărcare, comanda „briefing”), 0 erori în consolă.
 
+## Etapa 4b.1 — ce s-a făcut
+- `src/design/geometry.ts`: piese (box, cyl z/x, tube, prism cu profil convex) → triunghiuri orientate spre exterior; volum, arie, limite, export STL binar (`toSTL`, gata pentru 4b.3).
+- `src/design/templates.ts`: 10 șabloane parametrice — cutie (+capac), organizator, suport telefon, cârlig, colțar L, distanțier, ghiveci, carcasă (stâlpi + capac), plăcuță, suport bobină; parametri cu limite, pas și sinonime (pt. comenzile din 4b.3); protecții la valori extreme.
+- `src/design/materials.ts` (PLA/PETG/ABS/ASA/TPU: densitate, temperaturi, rezistență, bun pentru / de evitat, preț lei/kg), `estimate.ts` (dimensiuni, volum, g, m, lei, timp ~, umplutură recomandată, recomandări), `match.ts` (descriere → șablon, fuzzy; necunoscut → 3 sugestii), `designs.ts` (design nou, versiuni, revenire).
+- Model `Design3D` (+versiuni) + `DesignsRepo`, Dexie v4.
+- Parser: „vreau să fac un proiect: un suport de telefon…”, „fă-mi o cutie 3d”, „vreau să printez un cârlig”; executor `design.new` (creează + deschide, anulează).
+- UI: `/design3d` (designuri + șabloane), `/design3d/:id` (parametri cu slidere, material cu proprietăți, umplutură, estimări, recomandări, anulează, redenumire, ștergere).
+- 206 teste OK; e2e (comandă → design → schimbare material → anulează; design nou din șablon), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -117,8 +129,9 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 4b — Design 3D (vezi `docs/PLAN.md` §6): model Design3D + DesignRepo, șabloane parametrice, vizualizare three.js încărcată leneș, materiale + estimări, export STL, intenții design.*. De împărțit în sub-etape (4b.1 date+șabloane+teste, 4b.2 vizualizare 3D, 4b.3 comenzi de modificare + export).
-2. Setări (Etapa 5): ora briefingului, adresare, voce — câmpurile există deja în `Settings`.
+1. Etapa 4b.2 — vizualizare 3D: three + @react-three/fiber + drei (OrbitControls), încărcate doar în DesignDetail (lazy chunk); plasa din `meshOf(t.build(params))` → BufferGeometry; platou cu grilă, culoarea materialului.
+2. Etapa 4b.3 — intenții design.modify („mai înalt cu 2 cm”, „lățimea 80 mm”, „pereți de 3 mm”, „adaugă capac”, „4 compartimente”), design.material („fă-l din PETG”), design.info („cât cântărește”), design.export (STL din `toSTL`); designul „curent” = ultimul deschis.
+3. Setări (Etapa 5): ora briefingului, adresare, voce — câmpurile există deja în `Settings`.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).

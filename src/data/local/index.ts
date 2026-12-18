@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie'
-import { DEFAULT_SETTINGS, type FocusSession, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
+import { DEFAULT_SETTINGS, type Design3D, type FocusSession, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
 import type { CompleteResult, FocusRepo, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
 import { nextOccurrence } from '../logic/tasks'
 import { DexieCollection } from './collection'
@@ -91,6 +91,7 @@ export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.n
     habits: new DexieCollection<Habit>(db.habits, now),
     habitLogs: new DexieHabitLogs(db.habitLogs, now),
     focus: new DexieFocus(db.focus, now),
+    designs: new DexieCollection<Design3D>(db.designs, now),
     settings: new DexieSettings(db, now),
   }
 }

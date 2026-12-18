@@ -87,6 +87,22 @@ export interface FocusSession extends BaseEntity {
   completed: boolean
 }
 
+export interface DesignVersion { at: number; params: Record<string, number>; material: string; infill: number }
+
+/** Un design 3D parametric (șablon + parametri). */
+export interface Design3D extends BaseEntity {
+  name: string
+  templateId: string
+  params: Record<string, number>
+  /** PLA / PETG / ABS / ASA / TPU */
+  material: string
+  /** umplutură % */
+  infill: number
+  projectId?: string
+  /** istoric (cele mai vechi primele), pt. „anulează” și revenire */
+  versions: DesignVersion[]
+}
+
 export interface Settings {
   displayName: string
   addressAs: 'domnule' | 'Vic'

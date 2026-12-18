@@ -1,0 +1,60 @@
+import { useNavigate, Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { useLive, useRepos } from '../../data'
+import type { Design3D } from '../../data/models'
+import { TEMPLATES, templateById } from '../../design/templates'
+import { newDesign } from '../../design/designs'
+import { estimate } from '../../design/estimate'
+import type { MaterialId } from '../../design/materials'
+
+export default function DesignsPage() {
+  const { designs } = useRepos()
+  const list = useLive<Design3D[]>((r) => r.designs)
+  const navigate = useNavigate()
+  const sorted = [...(list ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
+
+  const create = async (id: string) => {
+    const d = await designs.create(newDesign(templateById(id)!))
+    navigate(`/design3d/${d.id}`)
+  }
+
+  return (
+    <section className="mx-auto max-w-3xl p-4 md:p-8">
+      <h1 className="hud-title glow text-xl">Design 3D</h1>
+
+      {sorted.length > 0 && (
+        <ul className="mt-4 grid gap-3 md:grid-cols-2">
+          {sorted.map((d) => {
+            const t = templateById(d.templateId)
+            if (!t) return null
+            const e = estimate(t, d.params, d.material as MaterialId, d.infill)
+            return (
+              <motion.li key={d.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                <Link to={`/design3d/${d.id}`} className="hud-panel block p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="font-hud text-lg font-semibold leading-tight">{d.name}</h2>
+                    <span className="rounded border border-line px-2 py-0.5 text-[11px] text-muted">{d.material}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">{e.size.map(Math.round).join(' × ')} mm · ~{Math.round(e.grams)} g · {e.cost.toFixed(2)} lei</p>
+                </Link>
+              </motion.li>
+            )
+          })}
+        </ul>
+      )}
+
+      <h2 className="hud-title mt-6 text-sm">Design nou din șablon</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+        {TEMPLATES.map((t) => (
+          <li key={t.id}>
+            <button onClick={() => void create(t.id)} className="hud-panel h-full w-full p-3 text-left active:bg-cyan/10">
+              <p className="font-hud font-semibold text-cyan">{t.name}</p>
+              <p className="mt-1 text-xs text-muted">{t.description}</p>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 text-center text-xs text-muted">Sau spuneți: „vreau un design 3D pentru un suport de telefon”.</p>
+    </section>
+  )
+}

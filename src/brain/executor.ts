@@ -10,6 +10,9 @@ import { EXAMPLES, parse } from './parser'
 import { pick, R, type Rng } from './responses'
 import type { Command, ModuleTarget } from './types'
 import { buildBriefing } from './briefing'
+import { matchTemplate } from '../design/match'
+import { newDesign } from '../design/designs'
+import { estimate, formatDuration } from '../design/estimate'
 import { getForecast, weatherReply, type Forecast } from '../services/weather'
 
 /** Răspunsul lui Jarvis la o comandă. */
@@ -246,7 +249,23 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         await repos.settings.update({ lastBriefingDate: dateKey(t) })
         return { text: b.speech }
       }
-      case 'design.new': return { text: pick(R.comingSoon('design 3D', 'Etapa 4b'), rng) }
+      case 'design.new': {
+        const m = matchTemplate(cmd.query)
+        if (!m.template) {
+          return {
+            text: `Nu am încă un șablon pentru „${cmd.query}”, ${a}. Cele mai apropiate:`,
+            suggestions: m.suggestions.map((x) => `design 3D ${x.name.toLowerCase()}`),
+          }
+        }
+        const d = await repos.designs.create(newDesign(m.template))
+        push(`designul „${d.name}”`, () => repos.designs.remove(d.id))
+        const e = estimate(m.template, d.params, d.material as never, d.infill)
+        const size = e.size.map((x) => Math.round(x)).join(' × ')
+        return {
+          text: `${m.template.name} creat: ${size} mm, ${d.material}, ~${Math.round(e.grams)} g, ${formatDuration(e.minutes)} de print. Spuneți-mi ce modific.`,
+          navigate: `/design3d/${d.id}`, changed: true,
+        }
+      }
 
       case 'smalltalk': {
         const d = new Date(t)

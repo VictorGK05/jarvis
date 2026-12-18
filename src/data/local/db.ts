@@ -1,5 +1,5 @@
 import Dexie, { type DexieOptions, type Table } from 'dexie'
-import type { FocusSession, Habit, HabitLog, Note, Project, Settings, Task } from '../models'
+import type { Design3D, FocusSession, Habit, HabitLog, Note, Project, Settings, Task } from '../models'
 
 /** Baza de date locală (IndexedDB). Schimbările de schemă = versiune nouă aici. */
 export class JarvisDB extends Dexie {
@@ -9,6 +9,7 @@ export class JarvisDB extends Dexie {
   habits!: Table<Habit, string>
   habitLogs!: Table<HabitLog, string>
   focus!: Table<FocusSession, string>
+  designs!: Table<Design3D, string>
   meta!: Table<{ key: string; value: Settings }, string>
 
   constructor(name = 'jarvis', options?: DexieOptions) {
@@ -24,5 +25,6 @@ export class JarvisDB extends Dexie {
       habitLogs: 'id, updatedAt, habitId, date',
     })
     this.version(3).stores({ focus: 'id, updatedAt, startedAt, taskId' })
+    this.version(4).stores({ designs: 'id, updatedAt, projectId' })
   }
 }

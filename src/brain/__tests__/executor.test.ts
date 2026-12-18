@@ -145,3 +145,18 @@ describe('executor — focus', () => {
     expect(await repos.focus.active()).toBeUndefined()
   })
 })
+
+describe('executor — design 3D', () => {
+  it('creează design din descriere; necunoscut → sugestii; anulează', async () => {
+    const { repos, brain } = await setup()
+    const r = await brain.handle('vreau să fac un design 3D pentru un suport de telefon')
+    expect(r.text).toMatch(/^Suport telefon creat: .* mm, PETG, ~\d+ g/)
+    const [d] = await repos.designs.list()
+    expect(d!.templateId).toBe('suport-telefon')
+    expect(r.navigate).toBe(`/design3d/${d!.id}`)
+    const u = await brain.handle('vreau un model 3d pentru o navă spațială')
+    expect(u.suggestions).toHaveLength(3)
+    await brain.handle('anulează')
+    expect(await repos.designs.list()).toHaveLength(0)
+  })
+})

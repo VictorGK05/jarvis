@@ -1,4 +1,4 @@
-import type { BaseEntity, EntityPatch, FocusSession, Habit, HabitLog, NewEntity, Note, Project, Settings, Task } from './models'
+import type { BaseEntity, Design3D, EntityPatch, FocusSession, Habit, HabitLog, NewEntity, Note, Project, Settings, Task } from './models'
 
 /**
  * INTERFEȚELE stratului de date. Componentele folosesc DOAR acestea (prin useRepos()).
@@ -47,6 +47,8 @@ export interface FocusRepo extends CollectionRepo<FocusSession> {
   finish(id: string, completed: boolean): Promise<FocusSession>
 }
 
+export type DesignsRepo = CollectionRepo<Design3D>
+
 export interface SettingsRepo {
   get(): Promise<Settings>
   update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<Settings>
@@ -60,5 +62,6 @@ export interface Repos {
   habits: HabitsRepo
   habitLogs: HabitLogsRepo
   focus: FocusRepo
+  designs: DesignsRepo
   settings: SettingsRepo
 }
