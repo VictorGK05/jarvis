@@ -28,7 +28,7 @@
   - [x] 5.5 — Șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)  ← ÎN LUCRU
   - [x] 6.1 — adaptor cloud + Firestore simulat + migrare + reguli (fără UI)
-  - [ ] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
+  - [x] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
   - [ ] 6.3 — configurația reală de la Vic + test pe site
 - [ ] Etapa 7 — README final
 - [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
@@ -186,6 +186,14 @@
 - `src/data/firebase/memory.ts`: Firestore simulat (server + clienți, offline, regula LWW) pentru teste.
 - 275 teste OK (11 noi: contract, sync live, offline, conflicte, ștergere soft, backup, migrare).
 
+## Etapa 6.2 — ce s-a făcut
+- `src/data/firebase/config.ts`: configurația din `VITE_FIREBASE_*` (`.env.example`); lipsă → aplicația rămâne locală și nu descarcă Firebase.
+- `src/data/firebase/sdk.ts` (singurul import Firebase, chunk leneș ~182 kB gzip): Firestore cu cache persistent (offline, mai multe taburi), `ignoreUndefinedProperties`; Auth Google cu popup (blocat → redirect); erori traduse (`errors.ts`).
+- `src/data/cloud.ts` `CloudManager`: off / signedOut / signingIn / migrating / on; la prima conectare pe un dispozitiv urcă datele locale (o dată per cont); comută repo-urile local ↔ cloud; „Reurcă datele locale”; ține minte contul ca la pornire să aștepte autentificarea (fără clipire local → cloud).
+- `ReposProvider` folosește managerul; `useCloud()` pt. UI; proiectele inițiale se creează doar local. Device tracker se reînregistrează la schimbarea sursei de date.
+- Setări → „Cont și sincronizare”: conectare Google, cont + stare sync, rezultatul migrării, reurcare, deconectare.
+- 282 teste OK (7 noi: config, manager cu SDK simulat — migrare, comutare, erori, fereastră închisă); e2e: Setări cu/fără configurație, 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -196,7 +204,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 6.2 — SDK Firebase real (`firebase/firestore.ts` cu persistentLocalCache + ignoreUndefinedProperties), config din `VITE_FIREBASE_*`, login Google (popup) în Setări, ReposProvider comută local ↔ cloud, migrare la prima conectare, variabilele în workflow. Pentru 6.3 Vic trebuie să: creeze un proiect Firebase, activeze Authentication (Google) + Firestore, adauge `victorgk05.github.io` la domeniile autorizate și să dea configurația web (apiKey etc. — e publică, poate sta în repo). Apoi: adaptor `src/data/firebase/` care implementează aceleași interfețe (Repos), login Google în Setări, migrare date locale → Firestore (refolosește `mergeRows` din backup), sync live (onSnapshot), reguli Firestore pe uid.
+1. Etapa 6.3 — Vic trebuie să: creeze un proiect Firebase, activeze Authentication (Google) + Firestore, adauge `victorgk05.github.io` la domeniile autorizate și să dea configurația web (apiKey etc. — e publică, poate sta în repo). Apoi: config în `.env.production` (commit), publicare `firestore.rules` (consolă → Firestore → Rules), test real telefon + PC pe site.
 2. Opțional mai târziu: bundle principal ~580 kB (194 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 

@@ -7,6 +7,7 @@ import { hasRecognition } from '../../voice/recognition'
 import { chime } from '../../lib/beep'
 import { inputCls } from '../../ui/Modal'
 import { BackupSection } from './BackupSection'
+import { CloudSection } from './CloudSection'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -41,6 +42,8 @@ export default function SettingsPage() {
   return (
     <section className="mx-auto max-w-2xl p-4 md:p-8">
       <h1 className="hud-title glow text-xl">Setări</h1>
+
+      <CloudSection />
 
       <Section title="Profil">
         <label className="block text-sm">
@@ -104,7 +107,7 @@ export default function SettingsPage() {
 
       <BackupSection s={s} />
 
-      <p className="mt-6 text-center text-xs text-muted">J.A.R.V.I.S. · datele stau doar pe acest dispozitiv (până la sincronizarea din Etapa 6).</p>
+      <p className="mt-6 text-center text-xs text-muted">J.A.R.V.I.S.</p>
     </section>
   )
 }

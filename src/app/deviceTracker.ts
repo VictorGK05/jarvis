@@ -44,10 +44,11 @@ export async function contextFor(repos: Repos, path: string): Promise<{ module?:
 export function useDeviceTracker(): void {
   const repos = useRepos()
   const { pathname } = useLocation()
-  const last = useRef('')
+  const last = useRef<{ path: string; repos?: Repos }>({ path: '' })
   useEffect(() => {
-    if (pathname === last.current) return
-    last.current = pathname
+    // și la schimbarea sursei de date (conectare / deconectare cloud)
+    if (pathname === last.current.path && repos === last.current.repos) return
+    last.current = { path: pathname, repos }
     void (async () => {
       try {
         let id = await ensureDevice(repos)
