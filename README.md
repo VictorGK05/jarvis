@@ -61,7 +61,9 @@ Setări → **Mod AI**: alegeți furnizorul și lipiți cheia API, apoi apăsaț
 - **Gemini** este gratuit, cu o cheie din [Google AI Studio](https://aistudio.google.com). Este varianta implicită.
 - **Claude Haiku 5.5** este ieftin, iar **Claude Sonnet 5.5** e pentru lucruri grele. Cheia se ia din [console.anthropic.com](https://console.anthropic.com).
 
-Comenzile obișnuite merg ca înainte, fără internet. Ajung la AI doar comenzile pe care Jarvis nu le înțelege: o formulare liberă
+**Ce trece prin AI:** „Tot” (implicit) trimite fiecare mesaj la AI, care înțelege orice formulare și alege acțiunea. Acțiunile
+se fac tot local, pe datele dumneavoastră. Fără internet sau dacă AI-ul nu răspunde, Jarvis folosește parserul local, ca înainte.
+„Doar ce nu înțeleg” trimite la AI doar ce nu înțelege parserul: o formulare liberă
 („ar trebui să nu uit de telefonul la bancă”), întrebări generale („la ce temperatură usuc PLA?”) sau un obiect 3D fără șablon
 („vreau să fac ceva pentru șuruburi”), pentru care AI-ul alege șablonul și dimensiunile. Răspunsurile AI sunt marcate cu **AI**.
 Cheia rămâne doar pe dispozitivul pe care a fost introdusă: nu se sincronizează și nu ajunge în cod.

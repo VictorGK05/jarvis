@@ -86,7 +86,8 @@ describe('AI — askAi / askerFor', () => {
   it('fără cheie sau oprit → undefined', () => {
     expect(askerFor(DEFAULT_AI)).toBeUndefined()
     expect(askerFor({ ...DEFAULT_AI, on: true })).toBeUndefined()
-    expect(askerFor({ ...DEFAULT_AI, on: true, geminiKey: 'k' })).toBeTypeOf('function')
+    expect(askerFor({ ...DEFAULT_AI, on: true, geminiKey: 'k' })).toMatchObject({ all: true })
+    expect(askerFor({ ...DEFAULT_AI, on: true, geminiKey: 'k', mode: 'fallback' })?.all).toBe(false)
   })
   it('limită de timp', async () => {
     const slow = (_t: string, _c: unknown, s: AbortSignal) => new Promise<string>((_r, rej) => s.addEventListener('abort', () => rej(new DOMException('x', 'AbortError'))))

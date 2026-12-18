@@ -25,7 +25,7 @@ import { slug } from '../lib/download'
 import { ago, contextPhrase, getDeviceId, resumeTarget } from '../lib/device'
 import type { Design3D } from '../data/models'
 import { getForecast, weatherReply, type Forecast } from '../services/weather'
-import type { AskFn } from '../ai'
+import type { Asker } from '../ai'
 import type { Template } from '../design/templates'
 
 /** Răspunsul lui Jarvis la o comandă. */
@@ -74,7 +74,9 @@ export interface ExecutorOptions {
   rng?: Rng
   weather?: () => Promise<Forecast>
   /** modul AI (citit la fiecare comandă, ca schimbările din Setări să se aplice imediat); undefined = oprit */
-  ai?: () => AskFn | undefined
+  ai?: () => Asker | undefined
+  /** e online? (offline → direct parserul local, fără așteptare) */
+  online?: () => boolean
 }
 
 export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
@@ -424,18 +426,24 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
   async function handle(text: string): Promise<Reply> {
     const projects = (await repos.projects.list()).map((p) => p.name)
     const cmd = parse(text, { now: now(), projects })
-    const ask = opts.ai?.()
+    const ai = opts.ai?.()
     const needsAi = cmd.intent === 'unknown' || (cmd.intent === 'design.new' && !matchTemplate(cmd.query).template)
-    if (!ask || !needsAi) return execute(cmd)
+    if (!ai || !(ai.all || needsAi)) return execute(cmd)
+    // offline: parserul local răspunde imediat; motivul apare doar dacă nici el n-a înțeles
+    const offline = opts.online ? !opts.online() : typeof navigator !== 'undefined' && navigator.onLine === false
+    if (offline) {
+      const base = await execute(cmd)
+      return needsAi ? { ...base, text: `${base.text} (Mod AI: fără internet.)` } : base
+    }
 
     const a = await addressee()
     let r
     try {
-      r = await ask(text, { now: now(), projects, addressAs: a })
+      r = await ai.ask(text, { now: now(), projects, addressAs: a, localGuess: cmd.intent === 'unknown' ? undefined : JSON.stringify(cmd) })
     } catch (e) {
-      // AI indisponibil (offline, cheie, limită) → răspunsul obișnuit + motivul
+      // AI indisponibil (cheie, limită, timp) → răspunsul parserului local (+ motivul dacă nici el n-a înțeles)
       const base = await execute(cmd)
-      return { ...base, text: `${base.text} (Mod AI: ${(e as Error).message})` }
+      return needsAi ? { ...base, text: `${base.text} (Mod AI: ${(e as Error).message})` } : base
     }
     if (r.kind === 'answer') return { text: r.answer, ai: true }
     if (r.kind === 'design') {

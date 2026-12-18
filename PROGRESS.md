@@ -220,6 +220,12 @@
 - README: secțiunea Mod AI.
 - 302 teste OK (7 noi pentru executor + AI, 3 fraze noi pentru parser). E2E cu Gemini simulat: întrebare liberă (răspuns AI) și design liber (organizator creat și deschis).
 
+## Etapa 8.3 — „Tot prin AI” (cerut de Vic)
+- `AiConfig.mode`: `all` (implicit) / `fallback`. În modul `all`, orice mesaj ajunge la AI, care primește ca indiciu ce a înțeles parserul local (`localGuess`). AI-ul alege `command` pentru tot ce aplicația știe face, iar acțiunea se execută local.
+- Offline (`navigator.onLine`) sau la eroare AI → parserul local, fără întârziere și fără mesaj de eroare pentru comenzile cunoscute.
+- Setări → Mod AI: alegerea „Tot” / „Doar ce nu înțeleg”.
+- 304 teste OK; e2e: „pune-mi te rog pe lista sa iau filament maine pe la 5” → prin Gemini simulat → task „Cumpără filament” mâine 17:00, cu insigna AI.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).

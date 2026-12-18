@@ -35,7 +35,8 @@ const templatesText = () => TEMPLATES.map((t) =>
 /** Instrucțiunile fixe (identice la fiecare cerere). */
 export function systemPrompt(): string {
   return `Ești creierul de rezervă al lui J.A.R.V.I.S., asistentul personal al lui Vic (aplicație în limba română).
-Parserul aplicației nu a înțeles mesajul utilizatorului. Alege UNA dintre variante și răspunde DOAR cu JSON după schemă:
+Primești mesajul utilizatorului (scris sau dictat, poate cu greșeli de recunoaștere vocală). Alege UNA dintre variante și răspunde DOAR cu JSON după schemă.
+Dacă mesajul cere ceva ce aplicația știe face (taskuri, notițe, proiecte, obiceiuri, focus, vreme, briefing, căutare, design 3D, navigare, anulare), alege ÎNTOTDEAUNA kind="command" — aplicația are datele reale, tu nu.
 
 1. kind="command" — dacă mesajul cere o acțiune pe care aplicația o știe face. Rescrie-l ca o comandă simplă, în stilul exemplelor
    (păstrează titlurile, datele și orele exact cum le-a spus utilizatorul). Exemple de comenzi înțelese:
@@ -57,5 +58,5 @@ export function userPrompt(text: string, ctx: AiContext): string {
   const zi = d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const ora = d.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
   return `Acum: ${zi}, ora ${ora}. Utilizatorul e numit „${ctx.addressAs}”. Proiecte existente: ${ctx.projects.join(', ') || 'niciunul'}.
-Mesajul utilizatorului: ${text}`
+${ctx.localGuess ? `Parserul local a înțeles: ${ctx.localGuess} (poate greși).\n` : ''}Mesajul utilizatorului: ${text}`
 }

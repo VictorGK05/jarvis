@@ -13,7 +13,7 @@ export function AiSection({ addressAs }: { addressAs: string }) {
   const key = c[meta.key]
 
   const runTest = async () => {
-    const ask = askerFor({ ...c, on: true })
+    const ask = askerFor({ ...c, on: true })?.ask
     if (!ask) return setTest({ ok: false, text: 'Introduceți întâi cheia.' })
     setTest('busy')
     try {
@@ -27,13 +27,28 @@ export function AiSection({ addressAs }: { addressAs: string }) {
       <h2 className="hud-title text-sm">Mod AI (opțional)</h2>
       <button type="button" role="switch" aria-checked={c.on} onClick={() => set({ on: !c.on })} className="flex w-full items-center justify-between gap-3 text-left">
         <span>
-          <span className="block text-sm">Folosește AI pentru comenzile neînțelese</span>
-          <span className="block text-xs text-muted">Comenzile obișnuite merg ca până acum, fără internet. Doar textul pe care Jarvis nu-l înțelege e trimis furnizorului AI.</span>
+          <span className="block text-sm">Mod AI</span>
+          <span className="block text-xs text-muted">Fără internet, Jarvis folosește parserul local, ca până acum.</span>
         </span>
         <span className={`relative h-6 w-11 shrink-0 rounded-full border transition ${c.on ? 'border-cyan bg-cyan/30' : 'border-line bg-bg'}`}>
           <span className={`absolute top-0.5 h-4.5 w-4.5 rounded-full transition-all ${c.on ? 'left-5.5 bg-cyan shadow-[0_0_8px_var(--color-cyan)]' : 'left-0.5 bg-muted'}`} />
         </span>
       </button>
+
+      <div>
+        <p className="mb-1 text-xs text-muted">Ce trece prin AI</p>
+        <div className="grid grid-cols-2 gap-2">
+          {([['all', 'Tot'], ['fallback', 'Doar ce nu înțeleg']] as const).map(([m, label]) => (
+            <button key={m} onClick={() => set({ mode: m })} aria-pressed={c.mode === m}
+              className={`rounded-lg border py-2 text-sm ${c.mode === m ? 'border-cyan bg-cyan/10 text-cyan' : 'border-line text-muted'}`}>{label}</button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          {c.mode === 'all'
+            ? 'Fiecare mesaj e trimis furnizorului AI (înțelege orice formulare; ~1–2 s în plus). Acțiunile rămân locale: AI-ul alege doar ce să facă.'
+            : 'Comenzile cunoscute merg instant, local; doar ce nu înțelege parserul ajunge la AI.'}
+        </p>
+      </div>
 
       <div>
         <p className="mb-1 text-xs text-muted">Furnizor</p>

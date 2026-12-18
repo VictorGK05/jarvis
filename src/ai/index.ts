@@ -20,8 +20,9 @@ export async function askAi(text: string, ctx: AiContext, provider: AiProvider, 
 
 /** Funcția pe care o primește executorul: undefined dacă modul AI e oprit / fără cheie. */
 export type AskFn = (text: string, ctx: AiContext) => Promise<AiResult>
-export function askerFor(c: AiConfig): AskFn | undefined {
+export interface Asker { ask: AskFn; all: boolean }
+export function askerFor(c: AiConfig): Asker | undefined {
   if (!aiReady(c)) return undefined
   const p = providerFor(c)
-  return (text, ctx) => askAi(text, ctx, p)
+  return { ask: (text, ctx) => askAi(text, ctx, p), all: c.mode !== 'fallback' }
 }

@@ -9,9 +9,11 @@ export interface AiConfig {
   anthropicKey: string
   /** modelul Gemini (alias implicit, actualizat de Google) */
   geminiModel: string
+  /** 'all' = orice mesaj trece prin AI (offline → parserul local); 'fallback' = doar ce nu înțelege parserul */
+  mode: 'all' | 'fallback'
 }
 
-export const DEFAULT_AI: AiConfig = { on: false, provider: 'gemini', geminiKey: '', anthropicKey: '', geminiModel: 'gemini-flash-latest' }
+export const DEFAULT_AI: AiConfig = { on: false, provider: 'gemini', geminiKey: '', anthropicKey: '', geminiModel: 'gemini-flash-latest', mode: 'all' }
 
 export interface AiContext {
   /** data și ora curentă (ms) */
@@ -19,6 +21,8 @@ export interface AiContext {
   projects: string[]
   /** numele cu care e adresat Vic */
   addressAs: string
+  /** ce a înțeles parserul local (indiciu pentru AI) */
+  localGuess?: string
 }
 
 /** Ce poate întoarce AI-ul. */
