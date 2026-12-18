@@ -14,7 +14,7 @@
 - [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme  ← ÎN LUCRU
   - [x] 4.1 — Vreme
   - [x] 4.2 — Obiceiuri
-  - [ ] 4.3 — Focus
+  - [x] 4.3 — Focus
   - [ ] 4.4 — Briefing
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
@@ -92,6 +92,15 @@
 - `src/modules/habits/`: HabitsPage (bifare rapidă, progres azi, serie 🔥, heatmap 16 săpt., record, %, arhivate), HabitEditor (emoji, culoare, zile).
 - 155 teste OK; e2e (creare, bifare din UI și prin comandă), 0 erori în consolă.
 
+## Etapa 4.3 — ce s-a făcut
+- Model `FocusSession` (taskId?, label, startedAt, plannedMin, durationMin, endedAt?, completed); Dexie v3; `FocusRepo` (active / start — închide sesiunea anterioară / finish).
+- `src/data/logic/focus.ts`: timp rămas, ceas mm:ss, minute pe zi, statistici săptămânale (pe zile L–D, total, sesiuni, duse la capăt, top taskuri), formatMinutes.
+- `src/app/focusContext.tsx`: cronometru global (merge pe orice pagină și după reîncărcare — sesiunea e în DB); la final: semnal sonor (`src/lib/beep.ts`, WebAudio), voce, notificare dacă aplicația e în fundal.
+- Layout: pastilă cu timpul rămas sus-dreapta pe celelalte pagini.
+- Executor: `focus.start` (minute + task fuzzy, deschide /focus, anulează), `focus.stop` (minute lucrate + total azi).
+- `src/modules/focus/FocusPage.tsx`: inel cu timp, presetări 15/25/50 + minute libere, alegere task, Oprește/Renunță, grafic săptămânal, ultimele sesiuni.
+- 159 teste OK; e2e (pornire prin comandă, pastilă pe alte pagini, încheiere automată cu ceas simulat), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -102,7 +111,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 4 (restul): 4.3 Focus (pomodoro legat de task, FocusSession, statistici săptămânale, intent focus.start/stop), 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
+1. Etapa 4 (restul): 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).

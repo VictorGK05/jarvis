@@ -124,3 +124,24 @@ describe('executor — obiceiuri', () => {
     expect((await brain.handle('am terminat cu citit')).text).toContain('Toate obiceiurile de azi')
   })
 })
+
+describe('executor — focus', () => {
+  it('pornește focus pe task, oprește, anulează', async () => {
+    let t = NOW
+    const repos = createLocalRepos(new JarvisDB(`exec-f-${n++}`), () => t)
+    const brain = createExecutor(repos, { now: () => t, rng: () => 0 })
+    expect((await brain.handle('oprește focusul')).text).toMatch(/Nu rulează/)
+    await brain.handle('adaugă task scriptul razei')
+    const r = await brain.handle('începe focus pe taskul scriptul razei')
+    expect(r.text).toContain('25 minute pe „Scriptul razei”')
+    expect(r.navigate).toBe('/focus')
+    const s = (await repos.focus.active())!
+    expect(s.taskId).toBe((await repos.tasks.list())[0]!.id)
+    t += 12 * 60000
+    expect((await brain.handle('oprește focusul')).text).toMatch(/după 12 min\. Azi: 12 min/)
+    await brain.handle('pornește pomodoro de 50 de minute')
+    expect((await repos.focus.active())!.plannedMin).toBe(50)
+    await brain.handle('anulează')
+    expect(await repos.focus.active()).toBeUndefined()
+  })
+})

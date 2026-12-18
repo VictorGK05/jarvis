@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { modules } from '../modules/registry'
 import { Icon } from '../ui/Icon'
 import { JarvisProvider } from './jarvisState'
 import { BrainProvider, useBrain } from './brainContext'
+import { FocusProvider, useFocus } from './focusContext'
+import { formatClock } from '../data/logic/focus'
 
 const primary = modules.filter((m) => m.nav === 'primary')
 const more = modules.filter((m) => m.nav === 'more')
@@ -13,7 +15,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <JarvisProvider>
       <BrainProvider>
-        <Shell>{children}</Shell>
+        <FocusProvider>
+          <Shell>{children}</Shell>
+        </FocusProvider>
       </BrainProvider>
     </JarvisProvider>
   )
@@ -54,10 +58,28 @@ function Shell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      <FocusPill />
+
       <AnimatePresence>
         {menuOpen && <MoreMenu onClose={() => setMenuOpen(false)} />}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** Cronometrul de focus vizibil pe celelalte pagini. */
+function FocusPill() {
+  const { active, remaining } = useFocus()
+  const { pathname } = useLocation()
+  if (!active || pathname === '/focus') return null
+  return (
+    <Link to="/focus" aria-label="Sesiune de focus în desfășurare"
+      className="fixed right-3 z-30 flex items-center gap-2 rounded-full border border-gold/60 bg-bg/90 px-3 py-1.5 font-hud text-sm text-gold backdrop-blur md:top-4 md:right-6"
+      style={{ top: 'calc(0.75rem + env(safe-area-inset-top))', boxShadow: '0 0 12px rgba(255,182,39,0.35)' }}>
+      <span className="h-2 w-2 animate-pulse rounded-full bg-gold" />
+      <span className="tabular-nums">{formatClock(remaining)}</span>
+      <span className="max-w-28 truncate text-xs text-muted">{active.label}</span>
+    </Link>
   )
 }
 

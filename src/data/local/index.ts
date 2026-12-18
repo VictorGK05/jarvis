@@ -1,6 +1,6 @@
 import { liveQuery } from 'dexie'
-import { DEFAULT_SETTINGS, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
-import type { CompleteResult, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
+import { DEFAULT_SETTINGS, type FocusSession, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
+import type { CompleteResult, FocusRepo, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
 import { nextOccurrence } from '../logic/tasks'
 import { DexieCollection } from './collection'
 import { JarvisDB } from './db'
@@ -45,6 +45,26 @@ class DexieHabitLogs extends DexieCollection<HabitLog> implements HabitLogsRepo 
   }
 }
 
+class DexieFocus extends DexieCollection<FocusSession> implements FocusRepo {
+  async active() {
+    return (await this.list()).filter((s) => s.endedAt === undefined).sort((a, b) => b.startedAt - a.startedAt)[0]
+  }
+  async start(input: { plannedMin: number; taskId?: string; label?: string }) {
+    const cur = await this.active()
+    if (cur) await this.finish(cur.id, false)
+    return this.create({
+      taskId: input.taskId, label: input.label || 'Focus', startedAt: this.now(), plannedMin: input.plannedMin, durationMin: 0, completed: false,
+    })
+  }
+  async finish(id: string, completed: boolean) {
+    const cur = await this.get(id)
+    if (!cur) throw new Error(`Sesiune inexistentă: ${id}`)
+    const end = completed ? cur.startedAt + cur.plannedMin * 60000 : Math.min(this.now(), cur.startedAt + cur.plannedMin * 60000)
+    const durationMin = Math.max(0, Math.round((end - cur.startedAt) / 60000))
+    return this.update(id, { endedAt: end, durationMin, completed })
+  }
+}
+
 class DexieSettings implements SettingsRepo {
   constructor(private db: JarvisDB, private now: () => number) {}
   async get(): Promise<Settings> {
@@ -70,6 +90,7 @@ export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.n
     notes: new DexieCollection<Note>(db.notes, now),
     habits: new DexieCollection<Habit>(db.habits, now),
     habitLogs: new DexieHabitLogs(db.habitLogs, now),
+    focus: new DexieFocus(db.focus, now),
     settings: new DexieSettings(db, now),
   }
 }

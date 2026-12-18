@@ -1,4 +1,4 @@
-import type { BaseEntity, EntityPatch, Habit, HabitLog, NewEntity, Note, Project, Settings, Task } from './models'
+import type { BaseEntity, EntityPatch, FocusSession, Habit, HabitLog, NewEntity, Note, Project, Settings, Task } from './models'
 
 /**
  * INTERFEȚELE stratului de date. Componentele folosesc DOAR acestea (prin useRepos()).
@@ -38,6 +38,15 @@ export interface HabitLogsRepo extends CollectionRepo<HabitLog> {
   uncheck(habitId: string, date: string): Promise<void>
 }
 
+export interface FocusRepo extends CollectionRepo<FocusSession> {
+  /** sesiunea în desfășurare (dacă există) */
+  active(): Promise<FocusSession | undefined>
+  /** pornește o sesiune nouă (o oprește pe cea activă, dacă există) */
+  start(input: { plannedMin: number; taskId?: string; label?: string }): Promise<FocusSession>
+  /** încheie sesiunea; `completed` = a ajuns la capăt */
+  finish(id: string, completed: boolean): Promise<FocusSession>
+}
+
 export interface SettingsRepo {
   get(): Promise<Settings>
   update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<Settings>
@@ -50,5 +59,6 @@ export interface Repos {
   notes: NotesRepo
   habits: HabitsRepo
   habitLogs: HabitLogsRepo
+  focus: FocusRepo
   settings: SettingsRepo
 }

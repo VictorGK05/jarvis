@@ -3,6 +3,7 @@ import type { Task } from '../data/models'
 import { endOfDay, filterTasks, projectProgress, sortTasks, startOfDay } from '../data/logic/tasks'
 import { formatDue } from '../lib/format'
 import { currentStreak, dateKey, dueToday } from '../data/logic/habits'
+import { formatMinutes, minutesOn, remainingMs } from '../data/logic/focus'
 import { greetingFor, formatDateRo } from '../lib/greeting'
 import { bestMatch } from './match'
 import { EXAMPLES, parse } from './parser'
@@ -217,8 +218,27 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         if (!m.item) return { text: `Nu găsesc obiceiul „${cmd.query}”. Am: ${habits.map((x) => x.name).join(', ')}.` }
         return checkHabit(m.item.id, a, t)
       }
-      case 'focus.start':
-      case 'focus.stop': return { text: pick(R.comingSoon('focus', 'Etapa 4'), rng) }
+      case 'focus.start': {
+        let taskId: string | undefined
+        let label = 'Focus'
+        if (cmd.task) {
+          const m = await findTask(cmd.task)
+          if (m.ambiguous) return { text: `Pe care task, ${a}? ${m.ambiguous.map((x) => `„${x.title}”`).join(', ')}.` }
+          if (m.item) { taskId = m.item.id; label = m.item.title } else label = cmd.task[0]!.toUpperCase() + cmd.task.slice(1)
+        }
+        const prev = await repos.focus.active()
+        const s = await repos.focus.start({ plannedMin: cmd.minutes, taskId, label })
+        push(`sesiunea de focus`, () => repos.focus.remove(s.id))
+        const on = label !== 'Focus' ? ` pe „${label}”` : ''
+        return { text: pick(R.focusStart(cmd.minutes, on, a), rng) + (prev ? ' (am închis sesiunea anterioară)' : ''), navigate: '/focus', changed: true }
+      }
+      case 'focus.stop': {
+        const cur = await repos.focus.active()
+        if (!cur) return { text: `Nu rulează nicio sesiune de focus, ${a}.` }
+        const done = await repos.focus.finish(cur.id, remainingMs(cur, t) === 0)
+        const today = minutesOn(await repos.focus.list(), dateKey(t))
+        return { text: `Sesiune oprită după ${formatMinutes(done.durationMin)}. Azi: ${formatMinutes(today)} de focus.`, changed: true }
+      }
       case 'briefing': return { text: pick(R.comingSoon('briefing', 'Etapa 4'), rng) }
       case 'design.new': return { text: pick(R.comingSoon('design 3D', 'Etapa 4b'), rng) }
 

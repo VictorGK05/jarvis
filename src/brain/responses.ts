@@ -40,6 +40,16 @@ export const R = {
     const s = streak === 1 ? 'Prima zi din serie.' : `Serie: ${streak} zile.`
     return [`Bifat „${name}”. ${s}`, `„${name}” — făcut, ${a}. ${s}`, `Excelent. ${s} Nu stricăm seria acum.`]
   },
+  focusStart: (min: number, on: string, a: string) => [
+    `Focus pornit: ${min} minute${on}. Nu vă deranjez, ${a}.`,
+    `${min} minute de concentrare${on}. Ceasul merge.`,
+    `Am pornit cronometrul — ${min} minute${on}. Telefonul jos, ${a}.`,
+  ],
+  focusDone: (min: number, a: string) => [
+    `Gata, ${min} minute de focus încheiate. Luați o pauză, ${a}.`,
+    `Sesiune completă: ${min} minute. Cinci minute de pauză, apoi reluăm?`,
+    `Timpul a expirat. ${min} minute bine folosite, ${a}.`,
+  ],
   undo: (label: string) => [`Am anulat: ${label}.`, `Ca și cum nu s-ar fi întâmplat: ${label}.`, `Gata, am dat înapoi: ${label}.`],
   nothingToUndo: (a: string) => [`Nu am nimic de anulat, ${a}.`, 'Istoricul e curat. Nimic de anulat.'],
   emptyDay: (day: string, a: string) => [

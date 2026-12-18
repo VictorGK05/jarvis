@@ -73,6 +73,20 @@ export interface HabitLog extends BaseEntity {
   date: string
 }
 
+/** O sesiune de focus (pomodoro). Sesiunea activă = fără endedAt. */
+export interface FocusSession extends BaseEntity {
+  taskId?: string
+  /** eticheta afișată (titlul taskului sau „Focus”) */
+  label: string
+  startedAt: number
+  plannedMin: number
+  /** minutele efectiv lucrate (la final) */
+  durationMin: number
+  endedAt?: number
+  /** a ajuns la capăt (nu a fost oprită mai devreme) */
+  completed: boolean
+}
+
 export interface Settings {
   displayName: string
   addressAs: 'domnule' | 'Vic'
