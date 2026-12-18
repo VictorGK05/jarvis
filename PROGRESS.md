@@ -7,7 +7,10 @@
   - [x] 2a — stratul de date (interfețe + Dexie + teste)
   - [x] 2b — Proiecte + Taskuri (UI)
   - [x] 2c — Notițe (UI)
-- [ ] Etapa 3 — Parser + voce + teste  ← URMEAZĂ
+- [ ] Etapa 3 — Parser + voce + teste (în lucru)
+  - [x] 3a — parser + date în română + teste
+  - [ ] 3b — executor (comenzi → acțiuni pe repos) + răspunsuri Jarvis + undo, legat de inputul de pe Acasă  ← URMEAZĂ
+  - [ ] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)
 - [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
@@ -51,6 +54,12 @@
 - ProjectDetail arată notițele proiectului + „Notiță nouă” legată de proiect.
 - 43 teste OK, build OK, flux e2e (creare, autosave, căutare, etichete, proiect) fără erori în consolă.
 
+## Etapa 3a — ce s-a făcut
+- `src/brain/tokens.ts`: tokenizare aliniată (original/normalizat), corectare fuzzy spre vocabular (Levenshtein, toleranță după lungime), similarity.
+- `src/brain/dates.ts`: azi/mâine/poimâine/diseară, zile ale săptămânii (+viitoare), dimineață/prânz/seară, „la 5” (→17:00), „la 17:30”, „și jumătate/fără un sfert”, „peste N minute/ore/zile”, „pe 20 decembrie”, „20.12”, numere în cuvinte. Marchează cuvintele consumate.
+- `src/brain/types.ts` (Command), `src/brain/parser.ts` (reguli ordonate; proiecte cunoscute pt. separare proiect/titlu; prioritate; sugestii pt. necunoscute; EXAMPLES).
+- Teste: 28 date + 57 fraze parser (≥40 cerute). Total 128 teste OK.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -61,7 +70,8 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 3 (mare, de împărțit): 3a parser (`src/brain/`: normalize+fuzzy, dates.ts română, intents, parser, ≥40 teste), 3b executor + răspunsuri Jarvis + undo, 3c voce (SpeechRecognition ro-RO, speechSynthesis, reactor legat de stări).
+1. 3b: `src/brain/executor.ts` (Command → acțiuni prin Repos; potrivire fuzzy task/proiect după query; habit/focus/vreme/briefing doar răspuns „vine în Etapa 4” până atunci; undo prin stivă de acțiuni inverse), `src/brain/responses.ts` (replici variate, „domnule”/„Vic”), HomePage folosește parse+execute, nav.open navighează.
+2. 3c: voce.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).
