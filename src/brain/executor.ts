@@ -9,6 +9,7 @@ import { bestMatch } from './match'
 import { EXAMPLES, parse } from './parser'
 import { pick, R, type Rng } from './responses'
 import type { Command, ModuleTarget } from './types'
+import { buildBriefing } from './briefing'
 import { getForecast, weatherReply, type Forecast } from '../services/weather'
 
 /** Răspunsul lui Jarvis la o comandă. */
@@ -239,7 +240,12 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         const today = minutesOn(await repos.focus.list(), dateKey(t))
         return { text: `Sesiune oprită după ${formatMinutes(done.durationMin)}. Azi: ${formatMinutes(today)} de focus.`, changed: true }
       }
-      case 'briefing': return { text: pick(R.comingSoon('briefing', 'Etapa 4'), rng) }
+      case 'briefing': {
+        const f = await weather().catch(() => undefined)
+        const b = await buildBriefing(repos, t, f)
+        await repos.settings.update({ lastBriefingDate: dateKey(t) })
+        return { text: b.speech }
+      }
       case 'design.new': return { text: pick(R.comingSoon('design 3D', 'Etapa 4b'), rng) }
 
       case 'smalltalk': {

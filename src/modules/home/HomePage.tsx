@@ -5,6 +5,10 @@ import { Icon } from '../../ui/Icon'
 import { useJarvis } from '../../app/jarvisState'
 import { useBrain } from '../../app/brainContext'
 import { formatDateRo, greetingFor } from '../../lib/greeting'
+import { useLive } from '../../data'
+import type { Settings } from '../../data/models'
+import { briefingDue } from '../../brain/briefing'
+import { BriefingCard } from '../briefing/BriefingCard'
 
 const HINTS = ['ce am azi', 'adaugă task cumpără filament mâine la 5', 'notează idee pentru Roblox', 'ajutor']
 
@@ -14,6 +18,12 @@ export default function HomePage() {
   const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
   const now = new Date()
+  const settings = useLive<Settings>((r) => r.settings)
+  const [briefing, setBriefing] = useState<boolean>()
+  // la prima deschidere din zi (după ora din setări) briefingul apare singur
+  useEffect(() => {
+    if (settings && briefing === undefined) setBriefing(briefingDue(settings.lastBriefingDate, settings.briefingHour, Date.now()))
+  }, [settings, briefing])
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [log.length])
 
@@ -40,6 +50,11 @@ export default function HomePage() {
       <p className="mt-3 h-5 font-hud text-xs tracking-widest text-cyan-dim">
         {reactor === 'listening' ? 'ASCULT…' : reactor === 'speaking' ? 'RĂSPUND…' : 'ÎN AȘTEPTARE'}
       </p>
+
+      <AnimatePresence>{briefing && <BriefingCard onClose={() => setBriefing(false)} />}</AnimatePresence>
+      {briefing === false && log.length === 0 && (
+        <button onClick={() => setBriefing(true)} className="mt-2 text-xs text-cyan-dim underline-offset-4 hover:underline">Arată briefingul zilei</button>
+      )}
 
       <div className="mt-4 w-full space-y-2" aria-live="polite">
         <AnimatePresence initial={false}>

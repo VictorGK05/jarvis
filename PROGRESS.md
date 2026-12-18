@@ -11,12 +11,12 @@
   - [x] 3a — parser + date în română + teste
   - [x] 3b — executor + răspunsuri Jarvis + undo, legat de inputul de pe Acasă
   - [x] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)
-- [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme  ← ÎN LUCRU
+- [x] Etapa 4 — Briefing, obiceiuri, focus, vreme
   - [x] 4.1 — Vreme
   - [x] 4.2 — Obiceiuri
   - [x] 4.3 — Focus
-  - [ ] 4.4 — Briefing
-- [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
+  - [x] 4.4 — Briefing
+- [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)  ← URMEAZĂ
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
 - [ ] Etapa 7 — README final
@@ -101,6 +101,12 @@
 - `src/modules/focus/FocusPage.tsx`: inel cu timp, presetări 15/25/50 + minute libere, alegere task, Oprește/Renunță, grafic săptămânal, ultimele sesiuni.
 - 159 teste OK; e2e (pornire prin comandă, pastilă pe alte pagini, încheiere automată cu ceas simulat), 0 erori în consolă.
 
+## Etapa 4.4 — ce s-a făcut
+- `src/brain/briefing.ts`: buildBriefing (vreme + sfat, taskuri azi cu ore, restanțe, obiceiuri de bifat + cea mai lungă serie, focus ieri, ultimul proiect activ) → linii + text de citit; briefingDue (prima deschidere din zi, după `briefingHour`).
+- Executor: intent `briefing` real („briefing”, „raportul zilei”…), merge și fără internet (fără vreme); marchează `lastBriefingDate`.
+- `src/modules/briefing/BriefingCard.tsx` pe Acasă: apare singur o dată pe zi, linii clicabile spre module, „Citește-mi” (voce + reactor), „Am înțeles”; buton „Arată briefingul zilei” pentru redeschidere.
+- 163 teste OK; e2e (apare la prima deschidere, dispare după „Am înțeles” și reîncărcare, comanda „briefing”), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -111,7 +117,8 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 4 (restul): 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
+1. Etapa 4b — Design 3D (vezi `docs/PLAN.md` §6): model Design3D + DesignRepo, șabloane parametrice, vizualizare three.js încărcată leneș, materiale + estimări, export STL, intenții design.*. De împărțit în sub-etape (4b.1 date+șabloane+teste, 4b.2 vizualizare 3D, 4b.3 comenzi de modificare + export).
+2. Setări (Etapa 5): ora briefingului, adresare, voce — câmpurile există deja în `Settings`.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).
@@ -121,4 +128,5 @@
 - Orbitron nu are ș/ț/ă → folosit doar la logo; titluri în Rajdhani.
 
 ## Probleme cunoscute
-- Microfonul doar schimbă animația reactorului; recunoașterea vocală reală vine în Etapa 3.
+- Notificarea de final focus apare doar dacă permisiunea a fost dată (se cere la pornirea din pagina Focus); pe iPhone doar ca PWA instalat.
+- Briefingul nu are încă oră configurabilă din UI (implicit 7:00) — vine cu Setările în Etapa 5.
