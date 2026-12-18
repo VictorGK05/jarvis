@@ -194,6 +194,12 @@
 - Setări → „Cont și sincronizare”: conectare Google, cont + stare sync, rezultatul migrării, reurcare, deconectare.
 - 282 teste OK (7 noi: config, manager cu SDK simulat — migrare, comutare, erori, fereastră închisă); e2e: Setări cu/fără configurație, 0 erori în consolă.
 
+## Etapa 6.3 — ce s-a făcut
+- Proiect Firebase `jarvis-vic` (Spark) creat de Vic: Google sign-in activ, `victorgk05.github.io` autorizat, Firestore creat.
+- Configurația web în `.env.production` (commit; `.gitignore` o permite explicit).
+- Verificat prin API: domeniul e autorizat, providerul Google e activ, Firestore răspunde (refuză accesul fără login).
+- De verificat de Vic: conectare Google pe telefon + PC, sync între ele.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
