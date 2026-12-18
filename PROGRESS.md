@@ -26,11 +26,11 @@
   - [x] 5.3 — Dispozitive
   - [x] 5.4 — Backup
   - [x] 5.5 — Șlefuire
-- [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)  ← ÎN LUCRU
+- [x] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
   - [x] 6.1 — adaptor cloud + Firestore simulat + migrare + reguli (fără UI)
   - [x] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
-  - [ ] 6.3 — configurația reală de la Vic + test pe site
-- [ ] Etapa 7 — README final
+  - [x] 6.3 — configurația reală de la Vic + test pe site
+- [ ] Etapa 7 — README final  ← URMEAZĂ
 - [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
 ## Etapa 1 — ce s-a făcut
@@ -160,7 +160,7 @@
 - `src/modules/devices/DevicesPage.tsx`: dispozitive (ACESTA, online, platformă, ultimul modul, link spre ultimul context), redenumire, tip, eliminare.
 - Pagina placeholder „în construcție” ștearsă (toate modulele sunt implementate).
 - 257 teste OK; e2e Pixel 7 (detectat „Telefon (Android)”, chip de continuare, comanda deschide proiectul), 0 erori în consolă.
-- Limitare: până la Firebase (Etapa 6) apare doar dispozitivul curent.
+- Cu contul Google conectat (Etapa 6), apar toate dispozitivele.
 
 ## Etapa 5.4 — ce s-a făcut
 - `src/data/logic/backup.ts`: format `jarvis-backup` v1 (toate colecțiile, inclusiv rânduri șterse soft, + setări), parseBackup cu erori în română, mergeRows „ultima modificare câștigă” (aceeași regulă ca la sync-ul din Etapa 6), sumar, nume fișier.
@@ -198,7 +198,7 @@
 - Proiect Firebase `jarvis-vic` (Spark) creat de Vic: Google sign-in activ, `victorgk05.github.io` autorizat, Firestore creat.
 - Configurația web în `.env.production` (commit; `.gitignore` o permite explicit).
 - Verificat prin API: domeniul e autorizat, providerul Google e activ, Firestore răspunde (refuză accesul fără login).
-- De verificat de Vic: conectare Google pe telefon + PC, sync între ele.
+- Confirmat de Vic pe site: conectare Google pe telefon + PC și sync între ele merg.
 
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
@@ -210,9 +210,9 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 6.3 — Vic trebuie să: creeze un proiect Firebase, activeze Authentication (Google) + Firestore, adauge `victorgk05.github.io` la domeniile autorizate și să dea configurația web (apiKey etc. — e publică, poate sta în repo). Apoi: config în `.env.production` (commit), publicare `firestore.rules` (consolă → Firestore → Rules), test real telefon + PC pe site.
-2. Opțional mai târziu: bundle principal ~580 kB (194 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
-2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
+1. Etapa 7 — README final (ce face aplicația, instalare ca PWA pe telefon/PC, comenzi vocale, sincronizare Firebase, dezvoltare locală, `.env.example`, structura proiectului).
+2. Opțional mai târziu: bundle principal ~615 kB (205 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
+3. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).
