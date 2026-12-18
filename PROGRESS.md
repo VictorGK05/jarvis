@@ -2,7 +2,7 @@
 
 ## Stare
 - [x] Etapa 0 — Plan (vezi `docs/PLAN.md`)
-- [x] Etapa 1 — Schelet + PWA + design HUD + workflow deploy  ← cod gata, NEPUBLICAT încă (lipsește repo-ul)
+- [x] Etapa 1 — Schelet + PWA + design HUD + workflow deploy
 - [ ] Etapa 2 — Taskuri, notițe, proiecte (în lucru)
   - [x] 2a — stratul de date (interfețe + Dexie + teste)
   - [x] 2b — Proiecte + Taskuri (UI)
@@ -48,19 +48,17 @@
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
 
-## Pași manuali pentru Vic (în așteptare)
-1. Creează repo public `jarvis` pe GitHub, cu README.
-2. Settings → Pages → Source: **GitHub Actions**.
-3. Trimite lui Claude numele: `utilizator/jarvis`.
-Apoi Claude: atașează repo-ul, face push (codul local suprascrie README-ul inițial), verifică workflow-ul, dă link-ul.
+## GitHub
+- Repo: https://github.com/VictorGK05/jarvis (public), branch `main`.
+- Site: https://victorgk05.github.io/jarvis/ (deploy automat la fiecare push pe main).
+- Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Push pe GitHub + verificare workflow + link (finalizarea Etapei 1).
-2. Etapa 2c: Notițe (markdown simplu, etichete, căutare, fixare, legate de proiecte, salvare automată cu debounce).
+1. Etapa 2c: Notițe (markdown simplu, etichete, căutare, fixare, legate de proiecte, salvare automată cu debounce).
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).
-- Vic creează repo-ul GitHub mai târziu; până atunci: commit local + arhivă zip trimisă după fiecare sub-etapă.
+- Codul e pe GitHub: commit + push des; arhivele zip nu mai sunt necesare.
 - Design 3D = șabloane parametrice + three.js (gratuit, fără AI). Vezi `docs/PLAN.md` §6.
 - Mod AI = etapă opțională 8, cheie gratuită introdusă în Setări, salvată doar local.
 - Orbitron nu are ș/ț/ă → folosit doar la logo; titluri în Rajdhani.
