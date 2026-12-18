@@ -20,6 +20,7 @@ import { templateById } from '../design/templates'
 import { MATERIALS, type MaterialId } from '../design/materials'
 import { meshOf, toSTL } from '../design/geometry'
 import { slug } from '../lib/download'
+import { ago, contextPhrase, getDeviceId, resumeTarget } from '../lib/device'
 import type { Design3D } from '../data/models'
 import { getForecast, weatherReply, type Forecast } from '../services/weather'
 
@@ -345,6 +346,13 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         const nd = (await repos.designs.get(d.id))!
         const miss = res.unknown.length ? ` (${tm.name} nu are ${res.unknown.map((u) => `„${u}”`).join(', ')})` : ''
         return { text: `${res.lines.map(describeLine).join('; ')}.${miss} Acum: ${await designSummary(nd)}.`, navigate: go, changed: true }
+      }
+
+      case 'resume': {
+        const r = resumeTarget(await repos.devices.list())
+        if (!r) return { text: `Nu am încă nimic de reluat, ${a}. Deschideți o notiță, un proiect sau un design și vă țin minte locul.` }
+        const where = r.device.id === getDeviceId() ? '' : ` pe ${r.device.name}, ${ago(r.device.lastSeenAt, t)}`
+        return { text: `Ați rămas la ${contextPhrase(r.context)}${where}. Deschid.`, navigate: r.context.path }
       }
 
       case 'search': {

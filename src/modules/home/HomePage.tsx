@@ -6,7 +6,9 @@ import { useJarvis } from '../../app/jarvisState'
 import { useBrain } from '../../app/brainContext'
 import { formatDateRo, greetingFor } from '../../lib/greeting'
 import { useLive } from '../../data'
-import type { Settings } from '../../data/models'
+import type { Device, Settings } from '../../data/models'
+import { Link } from 'react-router-dom'
+import { ago, contextPhrase, getDeviceId, resumeTarget } from '../../lib/device'
 import { briefingDue } from '../../brain/briefing'
 import { BriefingCard } from '../briefing/BriefingCard'
 
@@ -20,6 +22,8 @@ export default function HomePage() {
   const now = new Date()
   const settings = useLive<Settings>((r) => r.settings)
   const [briefing, setBriefing] = useState<boolean>()
+  const devices = useLive<Device[]>((r) => r.devices)
+  const resume = devices ? resumeTarget(devices) : undefined
   // la prima deschidere din zi (după ora din setări) briefingul apare singur
   useEffect(() => {
     if (settings && briefing === undefined) setBriefing(briefingDue(settings.lastBriefingDate, settings.briefingHour, Date.now()))
@@ -50,6 +54,13 @@ export default function HomePage() {
       <p className="mt-3 h-5 font-hud text-xs tracking-widest text-cyan-dim">
         {reactor === 'listening' ? 'ASCULT…' : reactor === 'speaking' ? 'RĂSPUND…' : 'ÎN AȘTEPTARE'}
       </p>
+
+      {resume && log.length === 0 && (
+        <Link to={resume.context.path} className="mt-3 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-1.5 text-xs text-cyan">
+          ↻ Continuă: {contextPhrase(resume.context)}
+          {resume.device.id !== getDeviceId() && <span className="text-muted"> · {resume.device.name} · {ago(resume.device.lastSeenAt, Date.now())}</span>}
+        </Link>
+      )}
 
       <AnimatePresence>{briefing && <BriefingCard onClose={() => setBriefing(false)} />}</AnimatePresence>
       {briefing === false && log.length === 0 && (

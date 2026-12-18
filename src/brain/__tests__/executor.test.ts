@@ -225,3 +225,30 @@ describe('executor — căutare', () => {
     expect((await brain.handle('caută zeppelin')).text).toMatch(/Nu am găsit/)
   })
 })
+
+describe('executor — continuă de unde ai rămas', () => {
+  it('ultimul context concret, cu dispozitivul', async () => {
+    const { repos, brain } = await setup()
+    expect((await brain.handle('unde am rămas')).text).toMatch(/nimic de reluat/)
+    await repos.devices.create({ name: 'PC (Windows)', kind: 'pc', platform: 'Windows · Chrome', lastSeenAt: NOW - 2 * 3600000,
+      lastContext: { type: 'note', id: 'n1', label: 'Idei Roblox', path: '/notite/n1' } })
+    const r = await brain.handle('continuă de unde am rămas')
+    expect(r.text).toBe('Ați rămas la notița „Idei Roblox” pe PC (Windows), acum 2 ore. Deschid.')
+    expect(r.navigate).toBe('/notite/n1')
+  })
+})
+
+describe('urmărire dispozitiv', () => {
+  it('înregistrare o singură dată + context din rută', async () => {
+    const { ensureDevice, contextFor } = await import('../../app/deviceTracker')
+    const { repos } = await setup()
+    const ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/131.0 Mobile Safari/537.36'
+    const [a, b] = await Promise.all([ensureDevice(repos, ua, 5), ensureDevice(repos, ua, 5)])
+    expect(a).toBe(b)
+    expect(await repos.devices.list()).toHaveLength(1)
+    expect((await repos.devices.get(a))!.kind).toBe('telefon')
+    const kuma = (await repos.projects.list()).find((p) => p.name === 'Kuma')!
+    expect(await contextFor(repos, `/proiecte/${kuma.id}`)).toEqual({ module: 'projects', context: { type: 'project', id: kuma.id, label: 'Kuma', path: `/proiecte/${kuma.id}` } })
+    expect(await contextFor(repos, '/taskuri')).toEqual({ module: 'tasks' })
+  })
+})

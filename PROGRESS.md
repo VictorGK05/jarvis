@@ -23,7 +23,7 @@
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire  ← ÎN LUCRU
   - [x] 5.1 — Setări
   - [x] 5.2 — Căutare globală
-  - [ ] 5.3 — Dispozitive
+  - [x] 5.3 — Dispozitive
   - [ ] 5.4 — Backup
   - [ ] 5.5 — Șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
@@ -149,6 +149,16 @@
 - Parser + executor: „caută X”, „găsește X”, „unde am scris despre X” → primele 3 rezultate + deschide pagina.
 - 248 teste OK; e2e (comandă → rezultate grupate, căutare live, Ctrl+K), 0 erori în consolă.
 
+## Etapa 5.3 — ce s-a făcut
+- Model `Device` (nume, tip telefon/pc/tabletă, platformă, lastSeenAt, lastModule, lastContext {type, id, label, path}) + `DevicesRepo`, Dexie v5.
+- `src/lib/device.ts`: detectDevice din user-agent (Android/iPhone/iPad/Windows/Mac/Linux + browser), id local în localStorage, resumeTarget (cel mai recent context concret), ago („acum 2 ore”).
+- `src/app/deviceTracker.ts`: înregistrare o singură dată + la fiecare schimbare de rută: ultimul modul; contextul concret (notiță/proiect/design) rămâne până deschideți altul.
+- Acasă: „↻ Continuă: proiectul „Kuma”” (cu dispozitivul și timpul, dacă e de pe alt dispozitiv). Comandă „unde am rămas” / „continuă” → deschide.
+- `src/modules/devices/DevicesPage.tsx`: dispozitive (ACESTA, online, platformă, ultimul modul, link spre ultimul context), redenumire, tip, eliminare.
+- Pagina placeholder „în construcție” ștearsă (toate modulele sunt implementate).
+- 257 teste OK; e2e Pixel 7 (detectat „Telefon (Android)”, chip de continuare, comanda deschide proiectul), 0 erori în consolă.
+- Limitare: până la Firebase (Etapa 6) apare doar dispozitivul curent.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -159,7 +169,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 5 (restul): 5.3 Dispozitive (model Device, ultimul modul/context, „continuă de unde ai rămas”), 5.4 Backup (export/import JSON), 5.5 Șlefuire.
+1. Etapa 5 (restul): 5.4 Backup (export/import JSON), 5.5 Șlefuire.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii

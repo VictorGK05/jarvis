@@ -105,6 +105,27 @@ export interface Design3D extends BaseEntity {
   versions: DesignVersion[]
 }
 
+export type DeviceKind = 'telefon' | 'pc' | 'tableta'
+
+/** Unde a rămas Vic pe un dispozitiv (pt. „continuă de unde ai rămas”). */
+export interface DeviceContext {
+  type: 'note' | 'project' | 'design' | 'module'
+  id?: string
+  label: string
+  path: string
+}
+
+export interface Device extends BaseEntity {
+  name: string
+  kind: DeviceKind
+  /** ex. „Android · Chrome” */
+  platform: string
+  lastSeenAt: number
+  /** id-ul modulului (din registry) */
+  lastModule?: string
+  lastContext?: DeviceContext
+}
+
 export interface Settings {
   displayName: string
   addressAs: 'domnule' | 'Vic'

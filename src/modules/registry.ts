@@ -1,4 +1,4 @@
-import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import type { IconName } from '../ui/Icon'
 
 /**
@@ -15,13 +15,6 @@ export interface ModuleDef {
   Component: LazyExoticComponent<ComponentType>
 }
 
-/** Pagină temporară pentru modulele care vin în etapele următoare. */
-const soon = (title: string, stage: string) =>
-  lazy(async () => {
-    const { default: Placeholder } = await import('./placeholder/Placeholder')
-    return { default: () => createElement(Placeholder, { title, stage }) }
-  })
-
 export const modules: ModuleDef[] = [
   { id: 'home', path: '/', title: 'Acasă', icon: 'home', nav: 'primary', Component: lazy(() => import('./home/HomePage')) },
   { id: 'tasks', path: '/taskuri', title: 'Taskuri', icon: 'tasks', nav: 'primary', Component: lazy(() => import('./tasks/TasksPage')) },
@@ -35,6 +28,6 @@ export const modules: ModuleDef[] = [
   { id: 'design', path: '/design3d', title: 'Design 3D', icon: 'design', nav: 'more', Component: lazy(() => import('./design/DesignsPage')) },
   { id: 'design-detail', path: '/design3d/:id', title: 'Design', icon: 'design', nav: 'hidden', Component: lazy(() => import('./design/DesignDetail')) },
   { id: 'search', path: '/cautare', title: 'Căutare', icon: 'search', nav: 'more', Component: lazy(() => import('./search/SearchPage')) },
-  { id: 'devices', path: '/dispozitive', title: 'Dispozitive', icon: 'devices', nav: 'more', Component: soon('Dispozitive', 'Etapa 5') },
+  { id: 'devices', path: '/dispozitive', title: 'Dispozitive', icon: 'devices', nav: 'more', Component: lazy(() => import('./devices/DevicesPage')) },
   { id: 'settings', path: '/setari', title: 'Setări', icon: 'settings', nav: 'more', Component: lazy(() => import('./settings/SettingsPage')) },
 ]

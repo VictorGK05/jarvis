@@ -7,6 +7,7 @@ import { JarvisProvider } from './jarvisState'
 import { BrainProvider, useBrain } from './brainContext'
 import { FocusProvider, useFocus } from './focusContext'
 import { formatClock } from '../data/logic/focus'
+import { useDeviceTracker } from './deviceTracker'
 
 const primary = modules.filter((m) => m.nav === 'primary')
 const more = modules.filter((m) => m.nav === 'more')
@@ -26,6 +27,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
+  useDeviceTracker()
   // Ctrl+K / Cmd+K sau „/” (când nu scrieți într-un câmp) → căutare
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

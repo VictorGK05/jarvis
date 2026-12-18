@@ -239,6 +239,10 @@ export function parse(text: string, ctx: ParseContext): Command {
   if (/^(briefing(ul)?|brief|raport(ul)?( zilei| de azi)?|rezumat(ul)?( zilei)?|ce e nou|ce mai e nou|situatia|update|da-mi briefingul|fa-mi briefingul|(fa|da)(-mi)? (un )?(briefing|rezumat|raport)( zilei)?)$/.test(s))
     return { intent: 'briefing' }
 
+  // ── continuă de unde am rămas ────────────────────────────
+  if (/^(unde (am|ramasesem|am ramas)( ramas)?|continua|continuam|reia|reluam|la ce (lucram|am lucrat|ramasesem)|(hai sa )?continuam( de unde am ramas)?|continua de unde am ramas|de unde am ramas|ce faceam)( de unde am ramas)?$/.test(s))
+    return { intent: 'resume' }
+
   // ── căutare ──────────────────────────────────────────────
   k = prefix(t, /^(cauta|cauta-mi|gaseste|gaseste-mi|search|unde (am|ai) (scris|scrie|notat|noteaza|pus)|unde (e|este|sunt)|ce am (scris|scrie|notat|noteaza))( (ceva )?(despre|dupa|pe|de))?/)
   if (k !== undefined && k < n.length) return { intent: 'search', query: textFrom(t, k).replace(/^(despre|dupa|cuvantul)\s+/i, '') }
