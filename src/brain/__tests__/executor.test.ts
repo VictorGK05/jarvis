@@ -93,3 +93,16 @@ describe('executor', () => {
     expect(texts.size).toBeGreaterThan(2)
   })
 })
+
+describe('executor — vreme', () => {
+  it('răspunde la întrebări despre vreme din prognoză', async () => {
+    const { SAMPLE } = await import('../../services/__tests__/sample')
+    const { parseOpenMeteo } = await import('../../services/weather')
+    const repos = createLocalRepos(new JarvisDB(`exec-w-${n++}`), () => NOW)
+    const brain = createExecutor(repos, { now: () => NOW, rng: () => 0, weather: async () => parseOpenMeteo(SAMPLE, NOW) })
+    expect((await brain.handle('va ploua mâine?')).text).toMatch(/^Da, domnule, mâine/)
+    expect((await brain.handle('cum e vremea')).text).toContain('Acum în Roman')
+    const off = createExecutor(repos, { now: () => NOW, weather: async () => { throw new Error('x') } })
+    expect((await off.handle('cum e vremea')).text).toMatch(/internet/)
+  })
+})

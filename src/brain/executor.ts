@@ -7,6 +7,7 @@ import { bestMatch } from './match'
 import { EXAMPLES, parse } from './parser'
 import { pick, R, type Rng } from './responses'
 import type { Command, ModuleTarget } from './types'
+import { getForecast, weatherReply, type Forecast } from '../services/weather'
 
 /** Răspunsul lui Jarvis la o comandă. */
 export interface Reply {
@@ -45,8 +46,9 @@ function listTitles(tasks: Task[], now: number): string {
  * Executorul: Command → acțiune prin stratul de date (Repos). Ține și stiva pentru „anulează”.
  * Nu știe nimic de UI; întoarce text + eventual o rută.
  */
-export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: Rng } = {}) {
+export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: Rng; weather?: () => Promise<Forecast> } = {}) {
   const now = opts.now ?? Date.now
+  const weather = opts.weather ?? (() => getForecast())
   const rng = opts.rng ?? Math.random
   const undoStack: UndoEntry[] = []
   const push = (label: string, run: () => Promise<void>) => { undoStack.push({ label, run }); if (undoStack.length > 20) undoStack.shift() }
@@ -176,7 +178,18 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         return { text: pick(R.undo(e.label), rng), changed: true }
       }
 
-      case 'weather': return { text: pick(R.comingSoon('vreme', 'Etapa 4'), rng) }
+      case 'weather': {
+        try {
+          const f = await weather()
+          // indexul zilei în prognoză (prognoza poate fi din cache de ieri)
+          const target = new Date(t + cmd.day * 86400000)
+          const key = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`
+          const idx = f.daily.findIndex((d) => d.date === key)
+          return { text: weatherReply(f, idx >= 0 ? idx : cmd.day, cmd.topic, a) }
+        } catch {
+          return { text: `Nu pot lua prognoza acum, ${a}. Verificați conexiunea la internet.` }
+        }
+      }
       case 'habit.check': return { text: pick(R.comingSoon('obiceiuri', 'Etapa 4'), rng) }
       case 'focus.start':
       case 'focus.stop': return { text: pick(R.comingSoon('focus', 'Etapa 4'), rng) }

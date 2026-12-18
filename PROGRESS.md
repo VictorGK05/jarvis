@@ -11,7 +11,11 @@
   - [x] 3a — parser + date în română + teste
   - [x] 3b — executor + răspunsuri Jarvis + undo, legat de inputul de pe Acasă
   - [x] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)
-- [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme  ← URMEAZĂ
+- [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme  ← ÎN LUCRU
+  - [x] 4.1 — Vreme
+  - [ ] 4.2 — Obiceiuri
+  - [ ] 4.3 — Focus
+  - [ ] 4.4 — Briefing
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
@@ -75,6 +79,12 @@
 - 140 teste OK; e2e cu recunoaștere simulată (ro-RO, text provizoriu, comandă executată, răspuns citit) + fără suport → tastatură.
 - Limitări: pe iPhone/Safari recunoașterea poate lipsi → doar text; pe Chrome Android recunoașterea cere internet.
 
+## Etapa 4.1 — ce s-a făcut
+- `src/services/weather.ts`: Open-Meteo pt. Roman (46.92/26.93), acum + pe ore + 7 zile; coduri WMO → română + iconițe; willRain/willSnow; sfaturi (umbrelă, ger, polei, caniculă, vânt); weatherReply; cache localStorage 30 min + fallback offline la ultima prognoză.
+- Executor: intent `weather` real (opțiunea `weather` injectabilă în teste; fără internet → mesaj clar).
+- `src/modules/weather/WeatherPage.tsx`: acum (temp, resimțit, vânt, umiditate, răsărit/apus, sfaturi), următoarele 12 ore, 7 zile cu bară min–max.
+- 147 teste OK; e2e cu răspuns simulat (pagina + „va ploua mâine?”), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -85,7 +95,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 4 (mare, de împărțit): 4.1 Vreme (Open-Meteo Roman 46.92/26.93, acum + 7 zile, sfaturi, intent weather în executor), 4.2 Obiceiuri (model Habit + HabitLog, repo, bifare, streak, heatmap, intent habit.check), 4.3 Focus (pomodoro legat de task, FocusSession, statistici săptămânale, intent focus.start/stop), 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
+1. Etapa 4 (restul): 4.2 Obiceiuri (model Habit + HabitLog, repo, bifare, streak, heatmap, intent habit.check), 4.3 Focus (pomodoro legat de task, FocusSession, statistici săptămânale, intent focus.start/stop), 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).
