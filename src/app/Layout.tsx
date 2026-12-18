@@ -3,9 +3,8 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { modules } from '../modules/registry'
 import { Icon } from '../ui/Icon'
-import { hasSpeechRecognition } from '../lib/voiceSupport'
-import { JarvisProvider, useJarvis } from './jarvisState'
-import { BrainProvider } from './brainContext'
+import { JarvisProvider } from './jarvisState'
+import { BrainProvider, useBrain } from './brainContext'
 
 const primary = modules.filter((m) => m.nav === 'primary')
 const more = modules.filter((m) => m.nav === 'more')
@@ -71,28 +70,23 @@ function NavItem({ to, icon, label }: { to: string; icon: Parameters<typeof Icon
   )
 }
 
-/** Butonul central. Dacă browserul nu are recunoaștere vocală, devine buton de tastatură. */
+/** Butonul central: ascultă. Dacă browserul nu are recunoaștere vocală, devine buton de tastatură. */
 function MicButton() {
-  const { reactor, setReactor } = useJarvis()
+  const { canListen, listening, toggleListening } = useBrain()
   const navigate = useNavigate()
-  const voice = hasSpeechRecognition()
-  const listening = reactor === 'listening'
 
   const onClick = () => {
     navigate('/')
-    if (voice) {
-      // Recunoașterea reală vine în Etapa 3; acum doar arătăm starea „ascultă”.
-      setReactor(listening ? 'idle' : 'listening')
-    } else {
-      setTimeout(() => document.getElementById('command-input')?.focus(), 50)
-    }
+    if (canListen) toggleListening()
+    else setTimeout(() => document.getElementById('command-input')?.focus(), 50)
   }
 
   return (
     <div className="flex justify-center">
-      <button onClick={onClick} aria-label={voice ? (listening ? 'Oprește ascultarea' : 'Vorbește cu Jarvis') : 'Scrie o comandă'}
-        className={`-mt-8 flex h-16 w-16 items-center justify-center rounded-full border-2 border-cyan bg-bg text-cyan transition-shadow ${listening ? 'glow-box shadow-[0_0_30px_rgba(0,229,255,0.7)]' : 'glow-box'}`}>
-        <Icon name={voice ? 'mic' : 'keyboard'} className="h-7 w-7" />
+      <button onClick={onClick} aria-pressed={canListen ? listening : undefined}
+        aria-label={canListen ? (listening ? 'Oprește ascultarea' : 'Vorbește cu Jarvis') : 'Scrie o comandă'}
+        className={`-mt-8 flex h-16 w-16 items-center justify-center rounded-full border-2 border-cyan text-cyan transition-all glow-box ${listening ? 'scale-110 bg-cyan/20 shadow-[0_0_30px_rgba(0,229,255,0.8)]' : 'bg-bg'}`}>
+        <Icon name={canListen ? 'mic' : 'keyboard'} className="h-7 w-7" />
       </button>
     </div>
   )

@@ -7,11 +7,11 @@
   - [x] 2a — stratul de date (interfețe + Dexie + teste)
   - [x] 2b — Proiecte + Taskuri (UI)
   - [x] 2c — Notițe (UI)
-- [ ] Etapa 3 — Parser + voce + teste (în lucru)
+- [x] Etapa 3 — Parser + voce + teste
   - [x] 3a — parser + date în română + teste
   - [x] 3b — executor + răspunsuri Jarvis + undo, legat de inputul de pe Acasă
-  - [ ] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)  ← URMEAZĂ
-- [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme
+  - [x] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)
+- [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme  ← URMEAZĂ
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
@@ -67,6 +67,14 @@
 - `src/app/brainContext.tsx`: BrainProvider (istoric conversație, reactor „speaking”, navigare); HomePage: chat, sugestii clicabile, comenzi exemplu.
 - 137 teste OK (9 executor), flux e2e fără erori.
 
+## Etapa 3c — ce s-a făcut
+- `src/voice/recognition.ts`: listen() o frază, ro-RO, interimResults, erori traduse (permisiune / fără sunet / rețea). hasRecognition().
+- `src/voice/synthesis.ts`: speak() cu voce ro-RO preferată (locală), rata din setări, speakable() (fără ghilimele/emoji, „17:30” → „ora 17 și 30”), stopSpeaking().
+- BrainProvider: toggleListening, interim, canListen; răspunsul e citit cu voce dacă comanda a fost vorbită și voiceOn; reactorul urmează stările reale (listening/speaking).
+- MicButton: ascultă; fără suport → buton tastatură (focus pe input). Pe PC: microfon și în câmpul de comandă.
+- 140 teste OK; e2e cu recunoaștere simulată (ro-RO, text provizoriu, comandă executată, răspuns citit) + fără suport → tastatură.
+- Limitări: pe iPhone/Safari recunoașterea poate lipsi → doar text; pe Chrome Android recunoașterea cere internet.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -77,7 +85,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. 3c: `src/voice/recognition.ts` (SpeechRecognition ro-RO, interimResults, stări), `src/voice/synthesis.ts` (alege voce ro-RO dacă există, rata din setări), MicButton → ascultă → brain.send; Jarvis citește răspunsul dacă voiceOn; reactor listening/speaking legat de evenimentele reale; microfon ascuns elegant dacă nu e suportat.
+1. Etapa 4 (mare, de împărțit): 4.1 Vreme (Open-Meteo Roman 46.92/26.93, acum + 7 zile, sfaturi, intent weather în executor), 4.2 Obiceiuri (model Habit + HabitLog, repo, bifare, streak, heatmap, intent habit.check), 4.3 Focus (pomodoro legat de task, FocusSession, statistici săptămânale, intent focus.start/stop), 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).

@@ -127,3 +127,5 @@ Intenții noi în parser: design.new, design.modify, design.material, design.inf
 - Cheia API o introduce Vic în Setări, salvată doar local pe dispozitiv (NU în cod / repo public). Alternativ: proxy gratuit (Cloudflare Worker).
 - Folosire: comenzile pe care parserul nu le înțelege → AI; cereri libere de design 3D → AI le traduce în șablon + parametri.
 - Implementat ca modul separat (`src/ai/`) cu interfață `AiProvider`, ca furnizorul să poată fi schimbat.
+- Selector de furnizor în Setări: Gemini (gratuit, implicit) / Claude Haiku 5.5 (ieftin, ~50–90 lei/an la uz zilnic + 3D) / Claude Sonnet 5.5 (ocazional, proiecte grele). Decis cu Vic: AI-ul se face ULTIMUL.
+- 3D cu AI: AI-ul produce șablon + parametri / forme simple (piese tehnice); formele organice nu sunt ținta.

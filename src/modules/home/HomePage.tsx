@@ -10,7 +10,7 @@ const HINTS = ['ce am azi', 'adaugă task cumpără filament mâine la 5', 'note
 
 export default function HomePage() {
   const { reactor, setReactor } = useJarvis()
-  const { log, busy, send } = useBrain()
+  const { log, busy, send, canListen, listening, interim, toggleListening } = useBrain()
   const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
   const now = new Date()
@@ -33,7 +33,8 @@ export default function HomePage() {
         {greetingFor(now)}, Vic
       </motion.h1>
 
-      <button className="mt-6 rounded-full" aria-label="Reactor" onClick={() => setReactor(reactor === 'idle' ? 'listening' : 'idle')}>
+      <button className="mt-6 rounded-full" aria-label={canListen ? (listening ? 'Oprește ascultarea' : 'Vorbește cu Jarvis') : 'Reactor'}
+        onClick={() => (canListen ? toggleListening() : setReactor(reactor === 'idle' ? 'speaking' : 'idle'))}>
         <Reactor state={reactor} size={log.length ? 170 : 230} />
       </button>
       <p className="mt-3 h-5 font-hud text-xs tracking-widest text-cyan-dim">
@@ -58,6 +59,7 @@ export default function HomePage() {
             </motion.div>
           ))}
         </AnimatePresence>
+        {interim && <p className="ml-10 text-right text-sm italic text-cyan-dim">{interim}…</p>}
         <div ref={endRef} />
       </div>
 
@@ -65,6 +67,10 @@ export default function HomePage() {
         <input id="command-input" value={text} onChange={(e) => setText(e.target.value)}
           placeholder="Scrie o comandă… ex: ce am azi?" autoComplete="off" enterKeyHint="send"
           className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-text placeholder:text-muted focus:outline-none focus-visible:outline-none" />
+        {canListen && !text && (
+          <button type="button" onClick={toggleListening} aria-label={listening ? 'Oprește ascultarea' : 'Dictează'}
+            className={`rounded-lg p-2 ${listening ? 'text-alert' : 'text-cyan'} md:inline hidden`}><Icon name="mic" /></button>
+        )}
         <button type="submit" disabled={busy} aria-label="Trimite" className="rounded-lg p-2 text-cyan disabled:opacity-40"><Icon name="send" /></button>
       </form>
 
