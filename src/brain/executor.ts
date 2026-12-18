@@ -17,8 +17,9 @@ import { matchTemplate } from '../design/match'
 import { newDesign } from '../design/designs'
 import { estimate, formatDuration } from '../design/estimate'
 import { applyChanges, describeLine } from '../design/apply'
-import { prepareDesign, templateFor, withVersion } from '../design/designs'
-import { SpecError } from '../design/free'
+import { freeSpec, newFreeDesign, prepareDesign, templateFor, withVersion } from '../design/designs'
+import { FREE_TEMPLATE_ID, SpecError, specDefaults, validateSpec } from '../design/free'
+import { loadCsg } from '../design/csg'
 import { templateById } from '../design/templates'
 import { MATERIALS, type MaterialId } from '../design/materials'
 import { meshOf, toSTL } from '../design/geometry'
@@ -126,6 +127,32 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
     return {
       text: `${label} creat: ${size} mm, ${d.material}, ~${Math.round(e.grams)} g, ${formatDuration(e.minutes)} de print. Spuneți-mi ce modific.`,
       navigate: `/design3d/${d.id}`, changed: true,
+    }
+  }
+
+  /** Model liber de la AI: design nou sau înlocuirea designului curent (edit). */
+  async function applyFree(r: { name: string; material: string; edit: boolean; spec: unknown; summary: string }, cur: Design3D | undefined): Promise<Reply> {
+    await loadCsg()
+    let spec
+    try { spec = validateSpec(r.spec) } catch (e) {
+      if (e instanceof SpecError) return { text: `Modelul generat nu se poate construi (${e.message}). Reformulați sau dați mai multe detalii.`, ai: true }
+      throw e
+    }
+    const t = now()
+    if (r.edit && cur) {
+      const patch = { templateId: FREE_TEMPLATE_ID, spec, params: specDefaults(spec), material: r.material }
+      await repos.designs.update(cur.id, withVersion(cur, patch, t))
+      push(`modificarea designului „${cur.name}”`, async () => {
+        await repos.designs.update(cur.id, { templateId: cur.templateId, params: cur.params, material: cur.material, versions: cur.versions, ...(cur.spec ? { spec: cur.spec } : {}) })
+      })
+      const nd = (await repos.designs.get(cur.id))!
+      return { text: `${r.summary || 'Gata.'} Acum: ${await designSummary(nd)}.`, navigate: `/design3d/${cur.id}`, changed: true, ai: true }
+    }
+    const d = await repos.designs.create(newFreeDesign(spec, r.name, r.material))
+    push(`designul „${d.name}”`, () => repos.designs.remove(d.id))
+    return {
+      text: `${r.summary ? `${r.summary} ` : ''}„${d.name}” e gata: ${await designSummary(d)}, ${d.material}. Ajustați dimensiunile din slidere sau spuneți-mi ce modific.`,
+      navigate: `/design3d/${d.id}`, changed: true, ai: true,
     }
   }
 
@@ -438,6 +465,7 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
     const cmd = parse(text, { now: now(), projects })
     const ai = opts.ai?.()
     const needsAi = cmd.intent === 'unknown' || (cmd.intent === 'design.new' && !matchTemplate(cmd.query).template)
+      || (cmd.intent === 'design.modify' && !!cmd.unsupported)
     if (!ai || !(ai.all || needsAi)) return execute(cmd)
     // offline: parserul local răspunde imediat; motivul apare doar dacă nici el n-a înțeles
     const offline = opts.online ? !opts.online() : typeof navigator !== 'undefined' && navigator.onLine === false
@@ -447,9 +475,16 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
     }
 
     const a = await addressee()
+    // designul curent (dacă a fost folosit recent) — ca AI-ul să-l poată modifica
+    const cur = await currentDesign()
+    const recent = cur && now() - Math.max(cur.openedAt ?? 0, cur.createdAt) < 6 * 3600_000 ? cur : undefined
+    const design = recent && {
+      name: recent.name, material: recent.material, params: recent.params,
+      ...(freeSpec(recent) ? { spec: freeSpec(recent) } : { template: templateById(recent.templateId)?.name ?? recent.templateId }),
+    }
     let r
     try {
-      r = await ai.ask(text, { now: now(), projects, addressAs: a, localGuess: cmd.intent === 'unknown' ? undefined : JSON.stringify(cmd) })
+      r = await ai.ask(text, { now: now(), projects, addressAs: a, localGuess: cmd.intent === 'unknown' ? undefined : JSON.stringify(cmd), ...(design ? { design } : {}) })
     } catch (e) {
       // AI indisponibil (cheie, limită, timp) → răspunsul parserului local (+ motivul dacă nici el n-a înțeles)
       const base = await execute(cmd)
@@ -460,6 +495,12 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
       const t = templateById(r.templateId)
       if (t) return { ...(await createDesign(t, r)), ai: true }
       return execute(cmd)
+    }
+    if (r.kind === 'free') {
+      try { return await applyFree(r, r.edit ? recent : undefined) } catch (e) {
+        const base = await execute(cmd)
+        return { ...base, text: `${base.text} (Motorul 3D nu s-a putut încărca: ${(e as Error).message})` }
+      }
     }
     // comanda rescrisă trece O SINGURĂ DATĂ prin parser (fără buclă spre AI)
     const again = parse(r.command, { now: now(), projects })

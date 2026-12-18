@@ -100,9 +100,15 @@ export function validateSpec(raw: unknown): FreeSpec {
       return { expr: str(q.expr, 200), msg: str(q.msg, 120) || 'Combinație imposibilă.' }
     }).filter((l) => l.expr),
   }
+  // o regulă încălcată chiar de valorile inițiale e greșită (generată de AI) → ignorată, nu blochează modelul
+  spec.limits = spec.limits!.filter((l) => limitOk(l.expr, specDefaults(spec)))
   // trebuie să se poată construi cu valorile implicite
   buildFreeSolidCheck(spec)
   return spec
+}
+
+function limitOk(expr: string, v: Params): boolean {
+  try { return evalExpr(expr, v) >= 0 } catch { return true } // o regulă ilizibilă nu blochează modelul
 }
 
 export const specDefaults = (s: FreeSpec): Params => Object.fromEntries(s.params.map((p) => [p.key, p.value]))
@@ -146,11 +152,7 @@ function shapeOf(p: FreePart, v: Params, T: <S extends { delete(): void }>(s: S)
 function buildSolid(spec: FreeSpec, params: Params, T: <S extends { delete(): void }>(s: S) => S): Solid {
   const { Manifold } = csg()
   const v: Params = { ...specDefaults(spec), ...params }
-  for (const l of spec.limits ?? []) {
-    let ok: boolean
-    try { ok = evalExpr(l.expr, v) >= 0 } catch { ok = true } // o regulă greșită nu blochează modelul
-    if (!ok) throw new SpecError(l.msg)
-  }
+  for (const l of spec.limits ?? []) if (!limitOk(l.expr, v)) throw new SpecError(l.msg)
   const adds: Solid[] = [], subs: Solid[] = []
   let instances = 0
   for (const p of spec.parts) {

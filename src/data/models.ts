@@ -87,7 +87,11 @@ export interface FocusSession extends BaseEntity {
   completed: boolean
 }
 
-export interface DesignVersion { at: number; params: Record<string, number>; material: string; infill: number }
+export interface DesignVersion {
+  at: number; params: Record<string, number>; material: string; infill: number
+  /** doar când modificarea a schimbat forma (model liber / șablon) */
+  templateId?: string; spec?: import('../design/free').FreeSpec
+}
 
 /** Un design 3D parametric (șablon + parametri). */
 export interface Design3D extends BaseEntity {

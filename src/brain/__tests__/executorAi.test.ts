@@ -3,14 +3,17 @@ import { createExecutor } from '../executor'
 import { createLocalRepos } from '../../data/local'
 import { JarvisDB } from '../../data/local/db'
 import { AiError, type AiResult } from '../../ai'
+import { FREE_EXAMPLES } from '../../design/freeExamples'
+import { newDesign } from '../../design/designs'
+import { templateById } from '../../design/templates'
 
 const NOW = new Date(2026, 11, 18, 10, 0).getTime()
 let n = 0
-function setup(answer?: (text: string) => Promise<AiResult>) {
+function setup(answer?: (text: string) => Promise<AiResult>, all = false) {
   const repos = createLocalRepos(new JarvisDB(`ai-${n++}`), () => NOW)
   const calls: string[] = []
   const ask = answer && ((t: string) => { calls.push(t); return answer(t) })
-  return { repos, calls, brain: createExecutor(repos, { now: () => NOW, rng: () => 0, online: () => true, ai: () => ask && { ask, all: false } }) }
+  return { repos, calls, brain: createExecutor(repos, { now: () => NOW, rng: () => 0, online: () => true, ai: () => ask && { ask, all } }) }
 }
 
 describe('executor + mod AI', () => {
@@ -92,5 +95,45 @@ describe('executor + mod AI', () => {
     expect(calls).toBe(1)
     expect(r2.text).not.toMatch(/Mod AI/)
     expect(r2.ai).toBeUndefined()
+  })
+
+  it('model liber nou de la AI → design „liber” cu parametrii lui; anulează îl șterge', async () => {
+    const spec = FREE_EXAMPLES[0]!.spec
+    const { brain, repos } = setup(async () => ({ kind: 'free', name: 'Matriță bilă 40', material: 'PETG', edit: false, spec: { ...spec, params: spec.params.map((p) => (p.key === 'D' ? { ...p, value: 40 } : p)) }, summary: 'Am făcut matrița.' }), true)
+    const r = await brain.handle('fă-mi o matriță pentru o bilă de 4 cm')
+    expect(r).toMatchObject({ ai: true, changed: true })
+    expect(r.text).toMatch(/Am făcut matrița.*„Matriță bilă 40” e gata/)
+    const [d] = await repos.designs.list()
+    expect(d).toMatchObject({ templateId: 'liber', material: 'PETG' })
+    expect(d!.params.D).toBe(40)
+    expect(d!.spec!.limits).toHaveLength(1) // regula „bila prea mare” e încălcată de chiar valorile AI → ignorată
+    expect(r.navigate).toBe(`/design3d/${d!.id}`)
+    await brain.execute({ intent: 'undo' })
+    expect(await repos.designs.list()).toHaveLength(0)
+  })
+
+  it('modificare prin chat: AI primește designul curent și îl înlocuiește (cu versiune + anulare)', async () => {
+    const seen: unknown[] = []
+    const repos = createLocalRepos(new JarvisDB(`ai-${n++}`), () => NOW)
+    const plate = FREE_EXAMPLES[1]!.spec
+    const ask = async (_t: string, ctx: { design?: unknown }) => { seen.push(ctx.design); return { kind: 'free', name: '', material: 'PLA', edit: true, spec: plate, summary: 'Am transformat-o în placă cu găuri.' } as AiResult }
+    const brain = createExecutor(repos, { now: () => NOW, rng: () => 0, online: () => true, ai: () => ({ ask, all: true }) })
+    const box = await repos.designs.create(newDesign(templateById('cutie')!))
+    const r = await brain.handle('adaugă 4 găuri de 5 mm în fund')
+    expect(seen[0]).toMatchObject({ name: box.name, template: expect.any(String) })
+    expect(r).toMatchObject({ ai: true, navigate: `/design3d/${box.id}` })
+    let d = (await repos.designs.get(box.id))!
+    expect(d.templateId).toBe('liber')
+    expect(d.versions.at(-1)).toMatchObject({ templateId: 'cutie' })
+    await brain.execute({ intent: 'undo' })
+    d = (await repos.designs.get(box.id))!
+    expect(d.templateId).toBe('cutie')
+  })
+
+  it('model liber invalid → mesaj clar, nimic creat', async () => {
+    const { brain, repos } = setup(async () => ({ kind: 'free', name: 'X', material: 'PLA', edit: false, spec: { parts: [{ op: 'sub', shape: 'box', w: '1', d: '1', h: '1' }] }, summary: '' }), true)
+    const r = await brain.handle('fă ceva ciudat xyzzy')
+    expect(r.text).toMatch(/nu se poate construi/)
+    expect(await repos.designs.list()).toHaveLength(0)
   })
 })

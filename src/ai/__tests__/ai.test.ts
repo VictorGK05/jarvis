@@ -13,6 +13,11 @@ describe('AI — validarea răspunsului', () => {
     expect(parseAiResult('{"kind":"command","command":"adaugă task sun la bancă mâine","answer":""}')).toEqual({ kind: 'command', command: 'adaugă task sun la bancă mâine' })
     expect(parseAiResult('```json\n{"kind":"answer","answer":"Bună ziua."}\n```')).toEqual({ kind: 'answer', answer: 'Bună ziua.' })
   })
+  it('model liber: material validat, spec păstrat pentru validarea din executor', () => {
+    const r = parseAiResult(JSON.stringify({ kind: 'free', free: { name: 'Matriță', material: 'XYZ', edit: true, summary: 'ok', spec: { parts: [] } } }))
+    expect(r).toMatchObject({ kind: 'free', name: 'Matriță', material: 'PLA', edit: true, summary: 'ok', spec: { parts: [] } })
+    expect(() => parseAiResult('{"kind":"free","free":{"name":"x"}}')).toThrow(AiError)
+  })
   it('design: parametri necunoscuți ignorați, valori limitate la șablon, material validat', () => {
     const r = parseAiResult(JSON.stringify({ kind: 'design', design: { templateId: 'cutie', name: 'Cutie șuruburi', material: 'XYZ', params: [{ key: 'L', value: 9999 }, { key: 'zzz', value: 1 }, { key: 'H', value: 30 }] } }))
     expect(r).toMatchObject({ kind: 'design', templateId: 'cutie', name: 'Cutie șuruburi', material: 'PLA' })
@@ -36,6 +41,8 @@ describe('AI — prompt', () => {
     expect(s).not.toMatch(/2026/)
     expect(userPrompt('salut', ctx)).toMatch(/18 decembrie 2026/)
     expect(userPrompt('salut', ctx)).toContain('Kuma')
+    expect(userPrompt('fă găuri', { ...ctx, design: { name: 'Cutie', material: 'PLA', params: { L: 50 } } })).toContain('Designul curent')
+    expect(systemPrompt()).toContain('kind="free"')
   })
 })
 

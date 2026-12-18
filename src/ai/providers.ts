@@ -18,7 +18,7 @@ export function geminiProvider(key: string, model: string, fetchFn: typeof fetch
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt() }] },
           contents: [{ role: 'user', parts: [{ text: userPrompt(text, ctx) }] }],
-          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: RESULT_SCHEMA, maxOutputTokens: 2048 },
+          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: RESULT_SCHEMA, maxOutputTokens: 16384 },
         }),
       })
     } catch (e) {
@@ -48,11 +48,11 @@ export function claudeProvider(key: string, which: keyof typeof CLAUDE_MODELS, f
   return async (text, ctx, signal) => {
     const { default: Anthropic } = await import('@anthropic-ai/sdk')
     // cheia e a utilizatorului și stă doar în browserul lui — singurul caz în care apelul din browser e potrivit
-    const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 30_000, ...(fetchFn ? { fetch: fetchFn } : {}) })
+    const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 60_000, ...(fetchFn ? { fetch: fetchFn } : {}) })
     try {
       const res = await client.messages.create({
         model: CLAUDE_MODELS[which],
-        max_tokens: 4000,
+        max_tokens: 8000,
         system: [{ type: 'text', text: systemPrompt(), cache_control: { type: 'ephemeral' } }],
         output_config: { effort: 'low', format: { type: 'json_schema', schema: RESULT_SCHEMA as unknown as Record<string, unknown> } },
         messages: [{ role: 'user', content: userPrompt(text, ctx) }],

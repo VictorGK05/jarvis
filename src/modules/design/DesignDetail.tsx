@@ -5,7 +5,7 @@ import type { Design3D, Settings } from '../../data/models'
 import { clampParam } from '../../design/templates'
 import { estimate, formatDuration, recommendations, recommendedInfill } from '../../design/estimate'
 import { MATERIALS, MATERIAL_IDS, type MaterialId } from '../../design/materials'
-import { previousVersion, templateFor, withVersion } from '../../design/designs'
+import { freeSpec, previousVersion, templateFor, withVersion } from '../../design/designs'
 import { SpecError } from '../../design/free'
 import { useCsgReady } from './useCsg'
 import { Icon } from '../../ui/Icon'
@@ -41,9 +41,10 @@ export default function DesignDetail() {
   }, [d?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const webgl = useMemo(hasWebGL, [])
   // modelele libere au nevoie de motorul CSG (încărcat leneș)
-  const free = !!d?.spec
+  const spec = freeSpec(d)
+  const free = !!spec
   const csgOk = useCsgReady(free)
-  const specKey = d?.spec ? JSON.stringify(d.spec) : ''
+  const specKey = spec ? JSON.stringify(spec) : ''
   const tmpl = useMemo(() => (d && (!free || csgOk === true) ? templateFor(d) : undefined),
     [d?.templateId, specKey, d?.name, d?.material, csgOk]) // eslint-disable-line react-hooks/exhaustive-deps
   // parametrii afișați: locali (răspuns instant la slider), sincronizați din baza de date
@@ -153,11 +154,11 @@ export default function DesignDetail() {
         </label>
       </div>
 
-      {d.spec && (
+      {spec && (
         <div className="hud-panel mt-3 p-4">
           <h2 className="hud-title text-sm">Piese</h2>
           <ul className="mt-2 grid gap-1 text-sm md:grid-cols-2">
-            {d.spec.parts.map((p, i) => (
+            {spec.parts.map((p, i) => (
               <li key={i} className="flex items-center gap-2">
                 <span className={`grid h-5 w-5 shrink-0 place-items-center rounded border text-xs ${p.op === 'sub' ? 'border-alert/60 text-alert' : 'border-cyan/60 text-cyan'}`}>{p.op === 'sub' ? '−' : '+'}</span>
                 <span className="truncate">{p.label || SHAPES[p.shape]}</span>
@@ -170,7 +171,7 @@ export default function DesignDetail() {
 
       <div className="hud-panel mt-3 p-4">
         <h2 className="hud-title text-sm">Recomandări</h2>
-        <ul className="mt-2 space-y-1 text-sm">{[...recommendations(t, P, mat, d.infill), ...(d.spec?.notes ?? [])].map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
+        <ul className="mt-2 space-y-1 text-sm">{[...recommendations(t, P, mat, d.infill), ...(spec?.notes ?? [])].map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
       </div>
 
       <button onClick={() => saveFile(toSTL(meshOf(t.build(P)), d.name), `${slug(d.name)}.stl`, 'model/stl')}

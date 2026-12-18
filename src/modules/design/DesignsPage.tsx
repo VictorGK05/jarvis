@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { useLive, useRepos } from '../../data'
 import type { Design3D, Settings } from '../../data/models'
 import { TEMPLATES, templateById } from '../../design/templates'
-import { newDesign, newFreeDesign, templateFor } from '../../design/designs'
+import { freeSpec, newDesign, newFreeDesign, templateFor } from '../../design/designs'
 import { FREE_EXAMPLES } from '../../design/freeExamples'
 import { validateSpec } from '../../design/free'
 import { loadCsg } from '../../design/csg'
@@ -18,7 +18,7 @@ export default function DesignsPage() {
   const navigate = useNavigate()
   const sorted = [...(list ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
 
-  const anyFree = !!list?.some((d) => d.spec)
+  const anyFree = !!list?.some((d) => freeSpec(d))
   const csgOk = useCsgReady(anyFree)
   const createFree = async (i: number) => {
     const ex = FREE_EXAMPLES[i]!
@@ -39,8 +39,8 @@ export default function DesignsPage() {
       {sorted.length > 0 && (
         <ul className="mt-4 grid gap-3 md:grid-cols-2">
           {sorted.map((d) => {
-            const t = !d.spec || csgOk === true ? templateFor(d) : undefined
-            if (!t && !d.spec) return null
+            const t = !freeSpec(d) || csgOk === true ? templateFor(d) : undefined
+            if (!t && !freeSpec(d)) return null
             let e: ReturnType<typeof estimate> | undefined
             try { e = t && estimate(t, d.params, d.material as MaterialId, d.infill, settings?.filamentPrices?.[d.material]) } catch { e = undefined }
             return (
@@ -51,7 +51,7 @@ export default function DesignsPage() {
                     <span className="rounded border border-line px-2 py-0.5 text-[11px] text-muted">{d.material}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted">
-                    {d.spec && <span className="mr-1 rounded border border-gold/50 px-1 text-[10px] text-gold">LIBER</span>}
+                    {freeSpec(d) && <span className="mr-1 rounded border border-gold/50 px-1 text-[10px] text-gold">LIBER</span>}
                     {e ? `${e.size.map(Math.round).join(' × ')} mm · ~${Math.round(e.grams)} g · ${e.cost.toFixed(2)} lei` : '…'}
                   </p>
                 </Link>

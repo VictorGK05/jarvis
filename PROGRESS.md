@@ -32,10 +32,10 @@
   - [x] 6.3 — configurația reală de la Vic + test pe site
 - [x] Etapa 7 — README final
 - [x] Etapa 8 (opțională) — Mod AI
-- [ ] Etapa 9 — Modelare 3D liberă (cerută de Vic: orice obiect / matriță, nu doar șabloane)  ← ÎN LUCRU
+- [x] Etapa 9 — Modelare 3D liberă (cerută de Vic: orice obiect / matriță, nu doar șabloane)
   - [x] 9.1 — motorul: model liber (parametri + piese cu expresii, adunare/scădere CSG cu manifold-3d)
   - [x] 9.2 — pagina designului pentru modele libere (3D, slidere, material, estimări, STL)
-  - [ ] 9.3 — AI: generează modelul din descriere + modificări prin chat (adaugă găuri, schimbă forme)
+  - [x] 9.3 — AI: generează modelul din descriere + modificări prin chat (adaugă găuri, schimbă forme)
   - [x] 8.1 — modul `src/ai/` (Gemini + Claude), cheie locală, Setări → Mod AI + test conexiune
   - [x] 8.2 — legat de executor: comenzi neînțelese → AI, design 3D liber → șablon + parametri — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
@@ -246,6 +246,13 @@
 - `FreeSpec.limits` (reguli „expresie ≥ 0” cu mesaj), `useCsgReady` (încarcă WASM-ul leneș, cu stări încărcare/eroare).
 - 312 teste OK; e2e pe build: matriță creată, slidere, refuz la bilă prea mare, export STL, 0 erori în consolă.
 
+## Etapa 9.3 — ce s-a făcut
+- AI-ul are un tip nou de răspuns `free` (schema completă a modelului liber + reguli de construcție și un exemplu în prompt). Cere „fă-mi o matriță pentru o bilă de 4 cm” → design liber nou, deschis direct în pagina lui.
+- Modificări prin chat: AI-ul primește designul curent (folosit în ultimele 6 h) și îl poate înlocui („adaugă 4 găuri de 5 mm”) — merge și pe designuri din șablon (devin libere). Versiunea anterioară (șablon + model) se păstrează; „anulează” / „Revino” o readuce.
+- `freeSpec(d)` (spec-ul contează doar dacă `templateId = 'liber'`), regulile AI încălcate de propriile valori sunt ignorate, model invalid → mesaj clar. Timp maxim AI 60 s, răspuns mai lung permis.
+- 316 teste OK; e2e pe build cu Gemini simulat: matriță creată → pagina 3D, apoi găuri adăugate prin chat, 0 erori.
+- De testat de Vic cu Gemini real (calitatea geometriei depinde de model).
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -256,7 +263,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Toate etapele planificate sunt gata. Modul AI e testat real (Gemini, `gemini-4-hydrogen`).
+1. Toate etapele sunt gata. De verificat de Vic: modele libere generate cu Gemini real (Etapa 9.3).
 2. Opțional mai târziu: bundle principal ~615 kB (205 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 3. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 

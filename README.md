@@ -17,7 +17,7 @@ Merge pe telefon și pe PC, se instalează ca aplicație (PWA), funcționează �
 | **Obiceiuri** | bifare zilnică, serii 🔥, record, heatmap pe 16 săptămâni |
 | **Focus** | pomodoro 15/25/50 min, cronometrul merge pe orice pagină, statistici săptămânale |
 | **Vreme** | Open-Meteo pentru Roman: acum, pe ore, 7 zile, sfaturi (umbrelă, polei, caniculă) |
-| **Design 3D** | 10 șabloane parametrice (cutie, organizator, suport telefon, cârlig…), vizualizare 3D, materiale, masă/cost/timp, export STL |
+| **Design 3D** | 10 șabloane parametrice (cutie, organizator, suport telefon, cârlig…) + **modele libere** (orice obiect sau matriță, generat de AI din descriere, cu găuri/cavități), vizualizare 3D, slidere, materiale, masă/cost/timp, export STL |
 | **Căutare** | în toate modulele, tolerează greșeli mici (Ctrl+K sau „/”) |
 | **Dispozitive** | ce dispozitive folosești și unde ai rămas pe fiecare |
 | **Setări** | cont Google și sincronizare, nume, adresare, voce, sunete, ora briefingului, preț filament, backup |
@@ -65,7 +65,8 @@ Setări → **Mod AI**: alegeți furnizorul și lipiți cheia API, apoi apăsaț
 se fac tot local, pe datele dumneavoastră. Fără internet sau dacă AI-ul nu răspunde, Jarvis folosește parserul local, ca înainte.
 „Doar ce nu înțeleg” trimite la AI doar ce nu înțelege parserul: o formulare liberă
 („ar trebui să nu uit de telefonul la bancă”), întrebări generale („la ce temperatură usuc PLA?”) sau un obiect 3D fără șablon
-(„vreau să fac ceva pentru șuruburi”), pentru care AI-ul alege șablonul și dimensiunile. Răspunsurile AI sunt marcate cu **AI**.
+(„vreau să fac ceva pentru șuruburi”, „fă-mi o matriță pentru o bilă de 4 cm”): AI-ul alege un șablon sau construiește un model liber
+pe care îl ajustați din slidere sau prin chat („adaugă 4 găuri de 5 mm”). Răspunsurile AI sunt marcate cu **AI**.
 Cheia rămâne doar pe dispozitivul pe care a fost introdusă: nu se sincronizează și nu ajunge în cod.
 
 ## Datele dumneavoastră

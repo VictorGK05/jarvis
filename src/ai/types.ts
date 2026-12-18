@@ -23,6 +23,8 @@ export interface AiContext {
   addressAs: string
   /** ce a înțeles parserul local (indiciu pentru AI) */
   localGuess?: string
+  /** designul deschis/ultimul folosit (pentru modificări prin chat) */
+  design?: { name: string; material: string; template?: string; params: Record<string, number>; spec?: unknown }
 }
 
 /** Ce poate întoarce AI-ul. */
@@ -33,6 +35,8 @@ export type AiResult =
   | { kind: 'answer'; answer: string }
   /** un design 3D: șablon + parametri */
   | { kind: 'design'; templateId: string; name: string; material: string; params: Record<string, number> }
+  /** un model 3D liber (spec brut — validat de executor cu validateSpec); edit = înlocuiește designul curent */
+  | { kind: 'free'; name: string; material: string; edit: boolean; spec: unknown; summary: string }
 
 export class AiError extends Error {
   constructor(message: string, readonly code: 'nokey' | 'auth' | 'quota' | 'network' | 'refusal' | 'bad' | 'timeout') { super(message) }

@@ -7,7 +7,7 @@ export { loadAiConfig, saveAiConfig, aiReady } from './config'
 export * from './types'
 
 /** Întreabă AI-ul (cu limită de timp). Aruncă AiError cu mesaj în română. */
-export async function askAi(text: string, ctx: AiContext, provider: AiProvider, timeoutMs = 25_000): Promise<AiResult> {
+export async function askAi(text: string, ctx: AiContext, provider: AiProvider, timeoutMs = 60_000): Promise<AiResult> {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), timeoutMs)
   try {
