@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLive, useRepos } from '../../data'
 import type { Design3D, Settings } from '../../data/models'
-import { clampParam, templateById } from '../../design/templates'
+import { clampParam } from '../../design/templates'
 import { estimate, formatDuration, recommendations, recommendedInfill } from '../../design/estimate'
 import { MATERIALS, MATERIAL_IDS, type MaterialId } from '../../design/materials'
-import { previousVersion, withVersion } from '../../design/designs'
+import { previousVersion, templateFor, withVersion } from '../../design/designs'
+import { SpecError } from '../../design/free'
+import { useCsgReady } from './useCsg'
 import { Icon } from '../../ui/Icon'
 import { inputCls } from '../../ui/Modal'
 import { meshOf, renderBuffers, toSTL } from '../../design/geometry'
@@ -16,6 +18,8 @@ const DesignViewer = lazy(() => import('./DesignViewer'))
 function hasWebGL(): boolean {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') ?? c.getContext('webgl')) } catch { return false }
 }
+
+const SHAPES = { box: 'cub', cylinder: 'cilindru', cone: 'con', sphere: 'sferă', prism: 'contur' } as const
 
 const bar = (n: number) => '▮'.repeat(n) + '▯'.repeat(5 - n)
 
@@ -36,21 +40,36 @@ export default function DesignDetail() {
     void designs.update(d.id, { openedAt: Date.now() })
   }, [d?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const webgl = useMemo(hasWebGL, [])
-  const tmpl = d ? templateById(d.templateId) : undefined
+  // modelele libere au nevoie de motorul CSG (încărcat leneș)
+  const free = !!d?.spec
+  const csgOk = useCsgReady(free)
+  const specKey = d?.spec ? JSON.stringify(d.spec) : ''
+  const tmpl = useMemo(() => (d && (!free || csgOk === true) ? templateFor(d) : undefined),
+    [d?.templateId, specKey, d?.name, d?.material, csgOk]) // eslint-disable-line react-hooks/exhaustive-deps
   // parametrii afișați: locali (răspuns instant la slider), sincronizați din baza de date
   const [params, setParams] = useState<Record<string, number>>()
   const savedKey = d ? JSON.stringify(d.params) : ''
   useEffect(() => { if (d) setParams(d.params) }, [savedKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  const buffers = useMemo(() => (tmpl && params ? renderBuffers(meshOf(tmpl.build(params))) : undefined), [params, tmpl])
+  const [warn, setWarn] = useState('')
+  const buffers = useMemo(() => {
+    if (!tmpl || !params) return undefined
+    try { return renderBuffers(meshOf(tmpl.build(params))) } catch (e) { console.warn(e); return undefined }
+  }, [params, tmpl])
 
   if (!all) return null
   if (!d) return <p className="p-6 text-muted">Designul nu există, domnule.</p>
-  const t = templateById(d.templateId)
+  if (free && csgOk === 'error') return <p className="p-6 text-alert">Motorul 3D nu s-a putut încărca (fără internet la prima deschidere?).</p>
+  if (free && !tmpl) return <p className="p-6 text-muted">Se pregătește modelul 3D…</p>
+  const t = tmpl
   if (!t) return <p className="p-6 text-muted">Șablon necunoscut: {d.templateId}</p>
   const mat = d.material as MaterialId
   const P = params ?? d.params
   const setParam = (key: string, v: number, version: boolean) => {
     const next = { ...P, [key]: v }
+    if (free) {
+      // o combinație care nu se poate construi (ex. gaura mai mare decât piesa) nu se aplică
+      try { t.build(next); setWarn('') } catch (e) { if (e instanceof SpecError) { setWarn(e.message); return } throw e }
+    }
     setParams(next)
     void change({ params: next }, version)
   }
@@ -69,7 +88,7 @@ export default function DesignDetail() {
         <button disabled={!d.versions.length} onClick={() => { const p = previousVersion(d); if (p) void designs.update(d.id, p) }}
           className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted disabled:opacity-40">Anulează</button>
       </div>
-      <p className="mt-1 text-xs text-muted">{t.name} · {t.description}</p>
+      <p className="mt-1 text-xs text-muted">{free ? <><span className="mr-1 rounded border border-gold/50 px-1 text-[10px] text-gold">MODEL LIBER</span>{t.description}</> : `${t.name} · ${t.description}`}</p>
 
       <div className="hud-panel mt-4 h-72 overflow-hidden md:h-96">
         {webgl && buffers ? (
@@ -92,6 +111,8 @@ export default function DesignDetail() {
 
       <div className="hud-panel mt-3 space-y-3 p-4">
         <h2 className="hud-title text-sm">Parametri</h2>
+        {warn && <p role="alert" className="text-xs text-alert">Nu se poate: {warn}</p>}
+        {!t.params.length && <p className="text-sm text-muted">Modelul nu are parametri ajustabili.</p>}
         {t.params.map((p) => (
           <label key={p.key} className="block">
             <div className="flex justify-between text-sm"><span>{p.label}</span>
@@ -132,9 +153,24 @@ export default function DesignDetail() {
         </label>
       </div>
 
+      {d.spec && (
+        <div className="hud-panel mt-3 p-4">
+          <h2 className="hud-title text-sm">Piese</h2>
+          <ul className="mt-2 grid gap-1 text-sm md:grid-cols-2">
+            {d.spec.parts.map((p, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded border text-xs ${p.op === 'sub' ? 'border-alert/60 text-alert' : 'border-cyan/60 text-cyan'}`}>{p.op === 'sub' ? '−' : '+'}</span>
+                <span className="truncate">{p.label || SHAPES[p.shape]}</span>
+                <span className="ml-auto text-xs text-muted">{SHAPES[p.shape]}{p.count && p.count !== '1' ? ` ×${p.count}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="hud-panel mt-3 p-4">
         <h2 className="hud-title text-sm">Recomandări</h2>
-        <ul className="mt-2 space-y-1 text-sm">{recommendations(t, P, mat, d.infill).map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
+        <ul className="mt-2 space-y-1 text-sm">{[...recommendations(t, P, mat, d.infill), ...(d.spec?.notes ?? [])].map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
       </div>
 
       <button onClick={() => saveFile(toSTL(meshOf(t.build(P)), d.name), `${slug(d.name)}.stl`, 'model/stl')}

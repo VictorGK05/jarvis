@@ -6,26 +6,11 @@ import { bounds, toSTL, volume } from '../geometry'
 import { estimate } from '../estimate'
 import { applyChanges } from '../apply'
 import { newFreeDesign, templateFor } from '../designs'
+import { FREE_EXAMPLES } from '../freeExamples'
 
 const part = (p: Partial<FreePart>): Partial<FreePart> => ({ op: 'add', ...p })
 
-/** Matriță: bloc din care se scade o sferă (cavitate) + 4 găuri de prindere. */
-const MOULD = {
-  description: 'Matriță pentru o bilă',
-  params: [
-    { key: 'L', label: 'Latura blocului', unit: 'mm', min: 30, max: 200, value: 60 },
-    { key: 'H', label: 'Înălțime', unit: 'mm', min: 10, max: 100, value: 30 },
-    { key: 'D', label: 'Diametrul bilei', unit: 'mm', min: 5, max: 80, value: 30 },
-    { key: 'g', label: 'Gaură prindere', unit: 'mm', min: 2, max: 8, value: 4 },
-  ],
-  parts: [
-    part({ label: 'bloc', shape: 'box', w: 'L', d: 'L', h: 'H' }),
-    part({ label: 'cavitate', op: 'sub', shape: 'sphere', x: 'L/2', y: 'L/2', z: 'H', r: 'D/2' }),
-    part({ label: 'găuri', op: 'sub', shape: 'cylinder', x: '6', y: '6', z: '-1', r: 'g/2', h: 'H+2', count: '2', dx: 'L-12' }),
-    part({ label: 'găuri spate', op: 'sub', shape: 'cylinder', x: '6', y: 'L-6', z: '-1', r: 'g/2', h: 'H+2', count: '2', dx: 'L-12' }),
-  ],
-  functional: true, supports: false, orientation: 'Cavitatea în sus.', notes: ['Ungeți cavitatea înainte de turnare.'],
-}
+const MOULD = FREE_EXAMPLES[0]!.spec
 
 beforeAll(async () => { await loadCsg() })
 
@@ -75,6 +60,21 @@ describe('model liber', () => {
     const holes = 4 * Math.PI * 2 * 2 * 30
     expect(volume(tris)).toBeGreaterThan((block - half - holes) * 0.98)
     expect(volume(tris)).toBeLessThan((block - half - holes) * 1.02)
+  })
+
+  it('exemplele incluse sunt valide', () => {
+    for (const ex of FREE_EXAMPLES) {
+      const s = validateSpec(ex.spec)
+      expect(buildFree(s, specDefaults(s)).length).toBeGreaterThan(50)
+    }
+  })
+
+  it('limite: combinațiile imposibile sunt refuzate cu mesaj', () => {
+    const s = validateSpec(MOULD)
+    expect(s.limits).toHaveLength(2)
+    expect(() => buildFree(s, { ...specDefaults(s), D: 70 })).toThrow(/prea mare/)
+    expect(() => buildFree(s, { ...specDefaults(s), H: 12 })).toThrow(/prea jos/)
+    expect(validateSpec({ ...MOULD, limits: [{ expr: 'nimic +' }] }).limits).toHaveLength(1)
   })
 
   it('prismă din contur, con, rotație și repetare', () => {

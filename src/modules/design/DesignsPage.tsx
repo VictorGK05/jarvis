@@ -3,7 +3,11 @@ import { motion } from 'framer-motion'
 import { useLive, useRepos } from '../../data'
 import type { Design3D, Settings } from '../../data/models'
 import { TEMPLATES, templateById } from '../../design/templates'
-import { newDesign } from '../../design/designs'
+import { newDesign, newFreeDesign, templateFor } from '../../design/designs'
+import { FREE_EXAMPLES } from '../../design/freeExamples'
+import { validateSpec } from '../../design/free'
+import { loadCsg } from '../../design/csg'
+import { useCsgReady } from './useCsg'
 import { estimate } from '../../design/estimate'
 import type { MaterialId } from '../../design/materials'
 
@@ -13,6 +17,15 @@ export default function DesignsPage() {
   const settings = useLive<Settings>((r) => r.settings)
   const navigate = useNavigate()
   const sorted = [...(list ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
+
+  const anyFree = !!list?.some((d) => d.spec)
+  const csgOk = useCsgReady(anyFree)
+  const createFree = async (i: number) => {
+    const ex = FREE_EXAMPLES[i]!
+    await loadCsg()
+    const d = await designs.create(newFreeDesign(validateSpec(ex.spec), ex.name, ex.material))
+    navigate(`/design3d/${d.id}`)
+  }
 
   const create = async (id: string) => {
     const d = await designs.create(newDesign(templateById(id)!))
@@ -26,9 +39,10 @@ export default function DesignsPage() {
       {sorted.length > 0 && (
         <ul className="mt-4 grid gap-3 md:grid-cols-2">
           {sorted.map((d) => {
-            const t = templateById(d.templateId)
-            if (!t) return null
-            const e = estimate(t, d.params, d.material as MaterialId, d.infill, settings?.filamentPrices?.[d.material])
+            const t = !d.spec || csgOk === true ? templateFor(d) : undefined
+            if (!t && !d.spec) return null
+            let e: ReturnType<typeof estimate> | undefined
+            try { e = t && estimate(t, d.params, d.material as MaterialId, d.infill, settings?.filamentPrices?.[d.material]) } catch { e = undefined }
             return (
               <motion.li key={d.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <Link to={`/design3d/${d.id}`} className="hud-panel block p-4">
@@ -36,7 +50,10 @@ export default function DesignsPage() {
                     <h2 className="font-hud text-lg font-semibold leading-tight">{d.name}</h2>
                     <span className="rounded border border-line px-2 py-0.5 text-[11px] text-muted">{d.material}</span>
                   </div>
-                  <p className="mt-1 text-xs text-muted">{e.size.map(Math.round).join(' × ')} mm · ~{Math.round(e.grams)} g · {e.cost.toFixed(2)} lei</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {d.spec && <span className="mr-1 rounded border border-gold/50 px-1 text-[10px] text-gold">LIBER</span>}
+                    {e ? `${e.size.map(Math.round).join(' × ')} mm · ~${Math.round(e.grams)} g · ${e.cost.toFixed(2)} lei` : '…'}
+                  </p>
                 </Link>
               </motion.li>
             )
@@ -51,6 +68,19 @@ export default function DesignsPage() {
             <button onClick={() => void create(t.id)} className="hud-panel h-full w-full p-3 text-left active:bg-cyan/10">
               <p className="font-hud font-semibold text-cyan">{t.name}</p>
               <p className="mt-1 text-xs text-muted">{t.description}</p>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <h2 className="hud-title mt-6 text-sm">Model liber</h2>
+      <p className="mt-1 text-xs text-muted">Orice obiect: forme adunate și scăzute (găuri, cavități, matrițe), cu dimensiuni ajustabile.
+        Cu Modul AI pornit, spuneți-i lui Jarvis ce vreți: „fă-mi o matriță pentru o bilă de 3 cm”.</p>
+      <ul className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+        {FREE_EXAMPLES.map((ex, i) => (
+          <li key={ex.name}>
+            <button onClick={() => void createFree(i)} className="hud-panel h-full w-full p-3 text-left active:bg-cyan/10">
+              <p className="font-hud font-semibold text-gold">{ex.name}</p>
+              <p className="mt-1 text-xs text-muted">{ex.spec.description}</p>
             </button>
           </li>
         ))}

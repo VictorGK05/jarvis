@@ -34,7 +34,7 @@
 - [x] Etapa 8 (opțională) — Mod AI
 - [ ] Etapa 9 — Modelare 3D liberă (cerută de Vic: orice obiect / matriță, nu doar șabloane)  ← ÎN LUCRU
   - [x] 9.1 — motorul: model liber (parametri + piese cu expresii, adunare/scădere CSG cu manifold-3d)
-  - [ ] 9.2 — pagina designului pentru modele libere (3D, slidere, material, estimări, STL)
+  - [x] 9.2 — pagina designului pentru modele libere (3D, slidere, material, estimări, STL)
   - [ ] 9.3 — AI: generează modelul din descriere + modificări prin chat (adaugă găuri, schimbă forme)
   - [x] 8.1 — modul `src/ai/` (Gemini + Claude), cheie locală, Setări → Mod AI + test conexiune
   - [x] 8.2 — legat de executor: comenzi neînțelese → AI, design 3D liber → șablon + parametri — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
@@ -239,6 +239,12 @@
 - `src/design/free.ts`: `FreeSpec` = parametri (cu limite) + piese (box / cylinder / cone / sphere / prism din contur), `op` add/sub (găuri, cavități, matrițe), rotație, repetare (count + dx/dy/dz), toate dimensiunile expresii peste parametri. `validateSpec` (strictă, limite: 60 piese, 300 instanțe, 600 mm), `buildFree` (cu cache), `specTemplate` = modelul liber văzut ca șablon, deci estimările, comenzile „mai înalt cu 2 cm” și STL-ul merg neschimbate.
 - `Design3D.spec` (+ `templateId: 'liber'`), `templateFor(d)`, `prepareDesign(d)`, `newFreeDesign(...)`; `Part` nou `mesh`.
 - 310 teste OK (6 noi: expresii, validare, matriță cu cavitate + găuri cu volum verificat, prismă/con/rotație/repetare, comportament de șablon).
+
+## Etapa 9.2 — ce s-a făcut
+- Pagina „Design 3D”: secțiune nouă „Model liber” cu exemple (Matriță pentru bilă, Placă de montaj); lista arată badge LIBER și estimările (după ce se încarcă motorul 3D).
+- Pagina designului pentru modele libere: randare 3D, slidere pe parametrii modelului, material, estimări, STL, recomandări + notele modelului, panou „Piese” (formă, +/−). Combinațiile imposibile sunt refuzate cu mesaj („Nu se poate: …”), modelul rămâne la ultima variantă bună.
+- `FreeSpec.limits` (reguli „expresie ≥ 0” cu mesaj), `useCsgReady` (încarcă WASM-ul leneș, cu stări încărcare/eroare).
+- 312 teste OK; e2e pe build: matriță creată, slidere, refuz la bilă prea mare, export STL, 0 erori în consolă.
 
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.

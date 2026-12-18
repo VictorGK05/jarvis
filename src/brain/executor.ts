@@ -17,7 +17,8 @@ import { matchTemplate } from '../design/match'
 import { newDesign } from '../design/designs'
 import { estimate, formatDuration } from '../design/estimate'
 import { applyChanges, describeLine } from '../design/apply'
-import { withVersion } from '../design/designs'
+import { prepareDesign, templateFor, withVersion } from '../design/designs'
+import { SpecError } from '../design/free'
 import { templateById } from '../design/templates'
 import { MATERIALS, type MaterialId } from '../design/materials'
 import { meshOf, toSTL } from '../design/geometry'
@@ -133,12 +134,20 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
   }
 
   async function designSummary(d: Design3D): Promise<string> {
-    const tm = templateById(d.templateId)!
+    await prepareDesign(d)
+    const tm = templateFor(d)!
     const e = estimate(tm, d.params, d.material as MaterialId, d.infill, await priceOf(d.material))
     return `${e.size.map((x) => Math.round(x)).join(' × ')} mm, ~${Math.round(e.grams)} g, ${e.cost.toFixed(2).replace('.', ',')} lei`
   }
 
   async function execute(cmd: Command): Promise<Reply> {
+    try { return await run(cmd) } catch (e) {
+      if (e instanceof SpecError) return { text: `Modelul nu se poate construi așa: ${e.message}` }
+      throw e
+    }
+  }
+
+  async function run(cmd: Command): Promise<Reply> {
     const a = await addressee()
     const t = now()
 
@@ -321,7 +330,8 @@ export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
       case 'design.export': {
         const d = await currentDesign()
         if (!d) return { text: `Nu aveți niciun design, ${a}. Spuneți de exemplu „vreau un design 3D pentru o cutie”.`, suggestions: ['design 3D cutie', 'design 3D suport telefon'] }
-        const tm = templateById(d.templateId)
+        await prepareDesign(d)
+        const tm = templateFor(d)
         if (!tm) return { text: `Șablonul designului „${d.name}” nu mai există.` }
         const go = `/design3d/${d.id}`
         const mat = d.material as MaterialId

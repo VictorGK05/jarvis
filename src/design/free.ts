@@ -44,6 +44,8 @@ export interface FreeSpec {
   supports: boolean
   orientation: string
   notes: string[]
+  /** reguli: expresia trebuie să dea ≥ 0, altfel modelul e refuzat cu mesajul dat */
+  limits?: { expr: string; msg: string }[]
 }
 
 export class SpecError extends Error {}
@@ -93,6 +95,10 @@ export function validateSpec(raw: unknown): FreeSpec {
     supports: r.supports === true,
     orientation: str(r.orientation, 200) || 'Cu fața cea mai mare și plată pe platou.',
     notes: (Array.isArray(r.notes) ? r.notes : []).map((n) => str(n, 200)).filter(Boolean).slice(0, 6),
+    limits: (Array.isArray(r.limits) ? r.limits : []).slice(0, 10).map((l) => {
+      const q = (l ?? {}) as Record<string, unknown>
+      return { expr: str(q.expr, 200), msg: str(q.msg, 120) || 'Combinație imposibilă.' }
+    }).filter((l) => l.expr),
   }
   // trebuie să se poată construi cu valorile implicite
   buildFreeSolidCheck(spec)
@@ -140,6 +146,11 @@ function shapeOf(p: FreePart, v: Params, T: <S extends { delete(): void }>(s: S)
 function buildSolid(spec: FreeSpec, params: Params, T: <S extends { delete(): void }>(s: S) => S): Solid {
   const { Manifold } = csg()
   const v: Params = { ...specDefaults(spec), ...params }
+  for (const l of spec.limits ?? []) {
+    let ok: boolean
+    try { ok = evalExpr(l.expr, v) >= 0 } catch { ok = true } // o regulă greșită nu blochează modelul
+    if (!ok) throw new SpecError(l.msg)
+  }
   const adds: Solid[] = [], subs: Solid[] = []
   let instances = 0
   for (const p of spec.parts) {
@@ -179,7 +190,7 @@ function buildFreeSolidCheck(spec: FreeSpec) { withSolid(spec, specDefaults(spec
 const cache = new Map<string, Vec3[][]>()
 /** Triunghiurile modelului pentru parametrii dați (cu cache — sliderele recalculează des). */
 export function buildFree(spec: FreeSpec, params: Params): Vec3[][] {
-  const k = JSON.stringify([spec.parts, spec.params.map((p) => p.key), params])
+  const k = JSON.stringify([spec.parts, spec.limits, spec.params.map((p) => p.key), params])
   const hit = cache.get(k)
   if (hit) return hit
   const tris = withSolid(spec, params, solidTriangles)
