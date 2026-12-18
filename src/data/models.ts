@@ -103,6 +103,8 @@ export interface Design3D extends BaseEntity {
   openedAt?: number
   /** istoric (cele mai vechi primele), pt. „anulează” și revenire */
   versions: DesignVersion[]
+  /** model liber (generat de AI): piese + parametri; templateId = 'liber' */
+  spec?: import('../design/free').FreeSpec
 }
 
 export type DeviceKind = 'telefon' | 'pc' | 'tableta'

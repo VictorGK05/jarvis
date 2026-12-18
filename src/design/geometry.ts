@@ -14,6 +14,8 @@ export type Part =
   | { kind: 'tube'; r: number; ri: number; h: number; at: Vec3 }
   /** profil CONVEX în planul YZ, extrudat pe X de la `x` pe lungimea `length` */
   | { kind: 'prism'; profile: [number, number][]; x: number; length: number }
+  /** triunghiuri gata calculate (modelele libere, construite cu CSG) */
+  | { kind: 'mesh'; tris: Vec3[][] }
 
 export const SEGMENTS = 48
 
@@ -22,6 +24,7 @@ export function partTriangles(p: Part): Vec3[][] {
   const tris: Vec3[][] = []
   const quad = (a: Vec3, b: Vec3, c: Vec3, d: Vec3) => { tris.push([a, b, c], [a, c, d]) }
   switch (p.kind) {
+    case 'mesh': return p.tris
     case 'box': {
       const [x, y, z] = p.at
       const [w, d, h] = p.size
