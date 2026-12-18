@@ -1,70 +1,10 @@
 import { liveQuery } from 'dexie'
 import { DEFAULT_SETTINGS, type BaseEntity, type Design3D, type Device, type FocusSession, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
 import { BACKUP_COLLECTIONS, BACKUP_FORMAT, BACKUP_VERSION, mergeRows, type BackupData, type ImportMode, type ImportStats } from '../logic/backup'
-import type { BackupRepo, CompleteResult, FocusRepo, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
-import { nextOccurrence } from '../logic/tasks'
+import type { BackupRepo, Repos, SettingsRepo } from '../repos'
+import { withFocusOps, withHabitLogOps, withTaskOps } from '../ops'
 import { DexieCollection } from './collection'
 import { JarvisDB } from './db'
-
-class DexieTasks extends DexieCollection<Task> implements TasksRepo {
-  async complete(id: string): Promise<CompleteResult> {
-    const cur = await this.get(id)
-    if (!cur) throw new Error(`Task inexistent: ${id}`)
-    const task = await this.update(id, { done: true, doneAt: this.now() })
-    let next: Task | undefined
-    if (cur.recurrence && cur.dueAt !== undefined) {
-      const { id: _id, createdAt: _c, updatedAt: _u, deletedAt: _d, doneAt: _da, ...rest } = cur
-      next = await this.create({
-        ...rest,
-        done: false,
-        dueAt: nextOccurrence(cur.dueAt, cur.recurrence, this.now()),
-        subtasks: cur.subtasks.map((s) => ({ ...s, done: false })),
-      })
-    }
-    return { task, next }
-  }
-
-  async uncomplete(id: string): Promise<Task> {
-    return this.update(id, { done: false, doneAt: undefined })
-  }
-}
-
-class DexieHabitLogs extends DexieCollection<HabitLog> implements HabitLogsRepo {
-  private async find(habitId: string, date: string) {
-    return (await this.table.where('habitId').equals(habitId).toArray()).filter((l) => l.date === date)
-  }
-  async check(habitId: string, date: string) {
-    const rows = await this.find(habitId, date)
-    const alive = rows.find((l) => !l.deletedAt)
-    if (alive) return { log: alive, created: false }
-    const dead = rows[0]
-    if (dead) { await this.restore(dead.id); return { log: (await this.get(dead.id))!, created: true } }
-    return { log: await this.create({ habitId, date }), created: true }
-  }
-  async uncheck(habitId: string, date: string) {
-    for (const l of await this.find(habitId, date)) if (!l.deletedAt) await this.remove(l.id)
-  }
-}
-
-class DexieFocus extends DexieCollection<FocusSession> implements FocusRepo {
-  async active() {
-    return (await this.list()).filter((s) => s.endedAt === undefined).sort((a, b) => b.startedAt - a.startedAt)[0]
-  }
-  async start(input: { plannedMin: number; taskId?: string; label?: string }) {
-    const cur = await this.active()
-    if (cur) await this.finish(cur.id, false)
-    return this.create({
-      taskId: input.taskId, label: input.label || 'Focus', startedAt: this.now(), plannedMin: input.plannedMin, durationMin: 0, completed: false,
-    })
-  }
-  async finish(id: string, completed: boolean) {
-    const cur = await this.get(id)
-    if (!cur) throw new Error(`Sesiune inexistentă: ${id}`)
-    const end = completed ? cur.startedAt + cur.plannedMin * 60000 : Math.min(this.now(), cur.startedAt + cur.plannedMin * 60000)
-    const durationMin = Math.max(0, Math.round((end - cur.startedAt) / 60000))
-    return this.update(id, { endedAt: end, durationMin, completed })
-  }
-}
 
 class DexieSettings implements SettingsRepo {
   constructor(private db: JarvisDB, private now: () => number) {}
@@ -127,12 +67,12 @@ class DexieBackup implements BackupRepo {
 export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.now): Repos {
   const settings = new DexieSettings(db, now)
   return {
-    tasks: new DexieTasks(db.tasks, now),
+    tasks: withTaskOps(new DexieCollection<Task>(db.tasks, now), now),
     projects: new DexieCollection<Project>(db.projects, now),
     notes: new DexieCollection<Note>(db.notes, now),
     habits: new DexieCollection<Habit>(db.habits, now),
-    habitLogs: new DexieHabitLogs(db.habitLogs, now),
-    focus: new DexieFocus(db.focus, now),
+    habitLogs: withHabitLogOps(new DexieCollection<HabitLog>(db.habitLogs, now)),
+    focus: withFocusOps(new DexieCollection<FocusSession>(db.focus, now), now),
     designs: new DexieCollection<Design3D>(db.designs, now),
     devices: new DexieCollection<Device>(db.devices, now),
     settings,

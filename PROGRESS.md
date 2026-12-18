@@ -26,7 +26,10 @@
   - [x] 5.3 — Dispozitive
   - [x] 5.4 — Backup
   - [x] 5.5 — Șlefuire
-- [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)  ← URMEAZĂ
+- [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)  ← ÎN LUCRU
+  - [x] 6.1 — adaptor cloud + Firestore simulat + migrare + reguli (fără UI)
+  - [ ] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
+  - [ ] 6.3 — configurația reală de la Vic + test pe site
 - [ ] Etapa 7 — README final
 - [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
@@ -173,6 +176,16 @@
 - `MotionConfig reducedMotion="user"` (animațiile respectă setarea sistemului); titlul tabului după modul („Focus · J.A.R.V.I.S.”); versiunea din package.json (0.5.0) în sidebar; căutarea evidențiază doar cuvinte de ≥ 2 litere.
 - 264 teste OK.
 
+## Etapa 6.1 — ce s-a făcut
+- `src/data/ops.ts`: logica specifică (bifare recurentă, check/uncheck obiceiuri, focus start/finish) scrisă o dată peste orice colecție; adaptorul Dexie refactorizat s-o folosească.
+- `src/data/firebase/store.ts`: contractul `CloudStore` (listen / set / setMany / delete / fetchAll) — Firestore real vine în 6.2.
+- `src/data/firebase/collection.ts`: `CloudCollection` = oglindă în memorie alimentată de onSnapshot; citiri instant, scrieri aplicate local și trimise fără așteptare (merge offline); conflicte prin `mergeRows` (ultima modificare câștigă).
+- `src/data/firebase/index.ts`: `createCloudRepos` (aceleași interfețe Repos, setări în `meta/settings`, backup în cloud).
+- `src/data/logic/migrate.ts` + `firebase/migrate.ts`: migrare local → cloud idempotentă; proiectele cu același nume (ex. cele inițiale de pe telefon și PC) se unesc, taskurile/notițele/designurile trec pe proiectul existent.
+- `firestore.rules` (+ `firebase.json`): acces doar pe `users/{uid}`, actualizare acceptată doar cu updatedAt mai mare (LWW pe server).
+- `src/data/firebase/memory.ts`: Firestore simulat (server + clienți, offline, regula LWW) pentru teste.
+- 275 teste OK (11 noi: contract, sync live, offline, conflicte, ștergere soft, backup, migrare).
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -183,7 +196,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 6 — Firebase (plan gratuit Spark). Vic trebuie întâi să: creeze un proiect Firebase, activeze Authentication (Google) + Firestore, adauge `victorgk05.github.io` la domeniile autorizate și să dea configurația web (apiKey etc. — e publică, poate sta în repo). Apoi: adaptor `src/data/firebase/` care implementează aceleași interfețe (Repos), login Google în Setări, migrare date locale → Firestore (refolosește `mergeRows` din backup), sync live (onSnapshot), reguli Firestore pe uid.
+1. Etapa 6.2 — SDK Firebase real (`firebase/firestore.ts` cu persistentLocalCache + ignoreUndefinedProperties), config din `VITE_FIREBASE_*`, login Google (popup) în Setări, ReposProvider comută local ↔ cloud, migrare la prima conectare, variabilele în workflow. Pentru 6.3 Vic trebuie să: creeze un proiect Firebase, activeze Authentication (Google) + Firestore, adauge `victorgk05.github.io` la domeniile autorizate și să dea configurația web (apiKey etc. — e publică, poate sta în repo). Apoi: adaptor `src/data/firebase/` care implementează aceleași interfețe (Repos), login Google în Setări, migrare date locale → Firestore (refolosește `mergeRows` din backup), sync live (onSnapshot), reguli Firestore pe uid.
 2. Opțional mai târziu: bundle principal ~580 kB (194 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 

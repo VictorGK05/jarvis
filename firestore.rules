@@ -1,0 +1,25 @@
+rules_version = '2';
+// J.A.R.V.I.S. — fiecare utilizator vede și scrie DOAR datele lui: users/{uid}/{colecție}/{id}.
+// „Ultima modificare câștigă”: o actualizare e acceptată doar dacă updatedAt e mai mare decât pe server
+// (o copie mai veche, trimisă de un dispozitiv care a fost offline, e respinsă).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{col}/{docId} {
+      function isOwner() { return request.auth != null && request.auth.uid == uid; }
+      function validCol() {
+        return col in ['tasks', 'projects', 'notes', 'habits', 'habitLogs', 'focus', 'designs', 'devices', 'meta'];
+      }
+      function validDoc() {
+        let d = request.resource.data;
+        return d.id == docId && d.updatedAt is number;
+      }
+      allow read, delete: if isOwner() && validCol();
+      allow create: if isOwner() && validCol() && validDoc();
+      allow update: if isOwner() && validCol() && validDoc()
+        && request.resource.data.updatedAt > resource.data.updatedAt;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,11 +1,15 @@
 import { liveQuery, type Table } from 'dexie'
 import type { BaseEntity, EntityPatch, NewEntity } from '../models'
-import type { CollectionRepo } from '../repos'
+import type { RawCollection } from '../ops'
 import { uuid } from '../../lib/id'
 
 /** Implementare generică Dexie pentru orice colecție (taskuri, notițe, proiecte…). */
-export class DexieCollection<T extends BaseEntity> implements CollectionRepo<T> {
+export class DexieCollection<T extends BaseEntity> implements RawCollection<T> {
   constructor(protected table: Table<T, string>, protected now: () => number = Date.now) {}
+
+  async all(): Promise<T[]> {
+    return this.table.toArray()
+  }
 
   async list(): Promise<T[]> {
     return (await this.table.toArray()).filter((x) => !x.deletedAt)
