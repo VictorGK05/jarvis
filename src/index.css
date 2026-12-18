@@ -50,3 +50,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* conținut markdown din notițe */
+.md { line-height: 1.6; overflow-wrap: anywhere; }
+.md h1 { font-family: var(--font-hud); font-weight: 600; font-size: 1.4rem; color: var(--color-cyan); margin: 0.8em 0 0.3em; }
+.md h2 { font-family: var(--font-hud); font-weight: 600; font-size: 1.2rem; color: var(--color-cyan); margin: 0.8em 0 0.3em; }
+.md h3 { font-weight: 600; margin: 0.8em 0 0.3em; }
+.md p, .md ul, .md ol, .md blockquote { margin: 0.5em 0; }
+.md ul { list-style: disc; padding-left: 1.3em; }
+.md ol { list-style: decimal; padding-left: 1.4em; }
+.md li.task { list-style: none; margin-left: -1.3em; display: flex; gap: 0.5em; align-items: baseline; }
+.md li.task .box { display: inline-flex; width: 1em; height: 1em; border: 1px solid var(--color-cyan-dim); border-radius: 3px; font-size: 0.75em; align-items: center; justify-content: center; color: var(--color-cyan); flex: none; }
+.md li.task.done { color: var(--color-muted); text-decoration: line-through; }
+.md code { background: rgba(0, 229, 255, 0.08); padding: 0 0.3em; border-radius: 4px; font-size: 0.9em; }
+.md a { color: var(--color-cyan); text-decoration: underline; }
+.md blockquote { border-left: 2px solid var(--color-gold); padding-left: 0.8em; color: var(--color-muted); }
+.md strong { color: var(--color-text); }

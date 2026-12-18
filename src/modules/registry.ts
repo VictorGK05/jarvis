@@ -25,7 +25,8 @@ const soon = (title: string, stage: string) =>
 export const modules: ModuleDef[] = [
   { id: 'home', path: '/', title: 'Acasă', icon: 'home', nav: 'primary', Component: lazy(() => import('./home/HomePage')) },
   { id: 'tasks', path: '/taskuri', title: 'Taskuri', icon: 'tasks', nav: 'primary', Component: lazy(() => import('./tasks/TasksPage')) },
-  { id: 'notes', path: '/notite', title: 'Notițe', icon: 'notes', nav: 'primary', Component: soon('Notițe', 'Etapa 2') },
+  { id: 'notes', path: '/notite', title: 'Notițe', icon: 'notes', nav: 'primary', Component: lazy(() => import('./notes/NotesPage')) },
+  { id: 'note', path: '/notite/:id', title: 'Notiță', icon: 'notes', nav: 'hidden', Component: lazy(() => import('./notes/NoteEditor')) },
   { id: 'projects', path: '/proiecte', title: 'Proiecte', icon: 'projects', nav: 'more', Component: lazy(() => import('./projects/ProjectsPage')) },
   { id: 'project', path: '/proiecte/:id', title: 'Proiect', icon: 'projects', nav: 'hidden', Component: lazy(() => import('./projects/ProjectDetail')) },
   { id: 'habits', path: '/obiceiuri', title: 'Obiceiuri', icon: 'habits', nav: 'more', Component: soon('Obiceiuri', 'Etapa 4') },

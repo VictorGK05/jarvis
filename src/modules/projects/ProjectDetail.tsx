@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { useLive, useRepos } from '../../data'
-import type { Project, Task } from '../../data/models'
+import type { Note, Project, Task } from '../../data/models'
+import { sortNotes } from '../../data/logic/notes'
+import { NoteCard } from '../notes/NoteCard'
 import { projectProgress, sortTasks } from '../../data/logic/tasks'
 import { Icon } from '../../ui/Icon'
 import { inputCls } from '../../ui/Modal'
@@ -16,6 +18,7 @@ export default function ProjectDetail() {
   const navigate = useNavigate()
   const projects = useLive<Project[]>((r) => r.projects)
   const tasks = useLive<Task[]>((r) => r.tasks) ?? []
+  const notes = useLive<Note[]>((r) => r.notes) ?? []
   const [editing, setEditing] = useState(false)
   const [showDone, setShowDone] = useState(false)
   const [quick, setQuick] = useState('')
@@ -33,6 +36,12 @@ export default function ProjectDetail() {
   const open = sortTasks(mine.filter((t) => !t.done))
   const done = mine.filter((t) => t.done)
   const pr = projectProgress(tasks, id)
+  const projectNotes = sortNotes(notes.filter((n) => n.projectId === id))
+
+  const newNote = async () => {
+    const n = await repos.notes.create({ title: '', body: '', tags: [], pinned: false, projectId: id })
+    navigate(`/notite/${n.id}`)
+  }
 
   const addQuick = async (e: FormEvent) => {
     e.preventDefault()
@@ -72,7 +81,13 @@ export default function ProjectDetail() {
       )}
       {showDone && <div className="mt-2"><TaskList tasks={done} projects={projects} empty="" /></div>}
 
-      <p className="mt-8 text-xs text-muted">Notițele proiectului apar aici din Etapa 2c.</p>
+      <div className="mt-8 mb-2 flex items-center justify-between">
+        <h2 className="hud-title text-xs">Notițe ({projectNotes.length})</h2>
+        <button onClick={newNote} className="flex items-center gap-1 text-sm text-cyan"><Icon name="plus" className="h-4 w-4" /> Notiță</button>
+      </div>
+      {projectNotes.length === 0 ? <p className="text-sm text-muted">Nicio notiță legată de proiect.</p> : (
+        <ul className="grid gap-2">{projectNotes.map((n) => <NoteCard key={n.id} note={n} />)}</ul>
+      )}
 
       <AnimatePresence>
         {editing && <ProjectEditor project={project} onClose={() => setEditing(false)} onDeleted={() => navigate('/proiecte')} />}

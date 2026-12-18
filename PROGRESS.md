@@ -3,11 +3,11 @@
 ## Stare
 - [x] Etapa 0 — Plan (vezi `docs/PLAN.md`)
 - [x] Etapa 1 — Schelet + PWA + design HUD + workflow deploy
-- [ ] Etapa 2 — Taskuri, notițe, proiecte (în lucru)
+- [x] Etapa 2 — Taskuri, notițe, proiecte
   - [x] 2a — stratul de date (interfețe + Dexie + teste)
   - [x] 2b — Proiecte + Taskuri (UI)
-  - [ ] 2c — Notițe (UI)  ← URMEAZĂ
-- [ ] Etapa 3 — Parser + voce + teste
+  - [x] 2c — Notițe (UI)
+- [ ] Etapa 3 — Parser + voce + teste  ← URMEAZĂ
 - [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
@@ -44,6 +44,13 @@
 - Registru: rute ascunse (`nav: 'hidden'`).
 - 32 teste OK, build OK, flux e2e în browser (creare/bifare task, proiect) fără erori în consolă.
 
+## Etapa 2c — ce s-a făcut
+- `src/lib/text.ts` normalize (fără diacritice) — de refolosit în parser; `src/lib/markdown.ts` (markdown simplu, HTML escapat, linkuri doar http/s).
+- `src/data/logic/notes.ts`: sortare (fixate primele), căutare fără diacritice în titlu/conținut/etichete, etichete, parseTags.
+- `src/modules/notes/`: NotesPage (căutare, filtre pe etichete), NoteEditor (`/notite/:id`: titlu, markdown + previzualizare, etichete, proiect, fixare, ștergere, salvare automată debounce 600 ms + la ieșire), NoteCard.
+- ProjectDetail arată notițele proiectului + „Notiță nouă” legată de proiect.
+- 43 teste OK, build OK, flux e2e (creare, autosave, căutare, etichete, proiect) fără erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -54,7 +61,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 2c: Notițe (markdown simplu, etichete, căutare, fixare, legate de proiecte, salvare automată cu debounce).
+1. Etapa 3 (mare, de împărțit): 3a parser (`src/brain/`: normalize+fuzzy, dates.ts română, intents, parser, ≥40 teste), 3b executor + răspunsuri Jarvis + undo, 3c voce (SpeechRecognition ro-RO, speechSynthesis, reactor legat de stări).
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).
