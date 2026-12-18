@@ -8,6 +8,7 @@ import { chime } from '../../lib/beep'
 import { inputCls } from '../../ui/Modal'
 import { BackupSection } from './BackupSection'
 import { CloudSection } from './CloudSection'
+import { AiSection } from './AiSection'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -104,6 +105,8 @@ export default function SettingsPage() {
         </div>
         <p className="text-xs text-muted">Folosit la estimările de cost din Design 3D.</p>
       </Section>
+
+      <AiSection addressAs={a} />
 
       <BackupSection s={s} />
 

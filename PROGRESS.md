@@ -31,7 +31,9 @@
   - [x] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
   - [x] 6.3 — configurația reală de la Vic + test pe site
 - [x] Etapa 7 — README final
-- [ ] Etapa 8 (opțională) ← URMEAZĂ dacă Vic vrea — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
+- [ ] Etapa 8 (opțională) — Mod AI  ← ÎN LUCRU
+  - [x] 8.1 — modul `src/ai/` (Gemini + Claude), cheie locală, Setări → Mod AI + test conexiune
+  - [ ] 8.2 — legat de executor: comenzi neînțelese → AI, design 3D liber → șablon + parametri — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
 ## Etapa 1 — ce s-a făcut
 - Vite 8 + React 19 + TypeScript strict + Tailwind 4 + Framer Motion + vite-plugin-pwa + Vitest.
@@ -204,6 +206,13 @@
 - `README.md` complet (română): module, instalare PWA (Android/iPhone/PC), comenzi text/voce (toate exemplele verificate prin parser), date + sync + backup, dezvoltare locală, Firebase (`.env.example`), deploy, structura, tehnologii.
 - Versiunea 1.0.0.
 
+## Etapa 8.1 — ce s-a făcut
+- `src/ai/`: `types.ts` (furnizori, AiResult: command / answer / design), `config.ts` (configurație + chei DOAR în localStorage, nesincronizate), `prompt.ts` (instrucțiuni fixe cu exemplele parserului + șabloanele 3D; data/proiectele în partea variabilă; schemă JSON), `parse.ts` (validare strictă; parametri design limitați la șablon), `providers.ts`, `index.ts` (askAi cu limită de timp, askerFor).
+- Gemini: REST `generateContent`, cheia în antetul `x-goog-api-key`, `responseJsonSchema`; model implicit `gemini-flash-latest` (editabil în Setări).
+- Claude: `@anthropic-ai/sdk` încărcat leneș (~95 kB gzip), `dangerouslyAllowBrowser` (cheia utilizatorului, doar în browserul lui), Haiku 5.5 / Sonnet 5.5, structured output, efort `low`, cache pe instrucțiunile fixe; refuz/cheie/limită/credit → mesaje în română.
+- Setări → „Mod AI (opțional)”: comutator, furnizor, cheie (ascunsă), model Gemini, „Testează conexiunea”.
+- 292 teste OK (10 noi); e2e cu Gemini simulat (test conexiune), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -214,7 +223,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 8 (opțională) — Mod AI, vezi `docs/PLAN.md` §7.
+1. Etapa 8.2 — în executor: `unknown` → askAi (dacă e activ) → command: rulează parserul pe comanda rescrisă (o singură dată, fără buclă) / answer: răspuns marcat AI / design: creează designul; `design.new` fără șablon → AI; fără internet/erori → sugestiile vechi.
 2. Opțional mai târziu: bundle principal ~615 kB (205 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 3. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
