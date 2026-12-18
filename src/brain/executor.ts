@@ -25,6 +25,8 @@ import { slug } from '../lib/download'
 import { ago, contextPhrase, getDeviceId, resumeTarget } from '../lib/device'
 import type { Design3D } from '../data/models'
 import { getForecast, weatherReply, type Forecast } from '../services/weather'
+import type { AskFn } from '../ai'
+import type { Template } from '../design/templates'
 
 /** Răspunsul lui Jarvis la o comandă. */
 export interface Reply {
@@ -34,6 +36,8 @@ export interface Reply {
   suggestions?: string[]
   /** comanda a modificat date (pt. animații/sunete) */
   changed?: boolean
+  /** răspunsul a venit prin modul AI */
+  ai?: boolean
   /** fișier de descărcat (ex. STL) */
   download?: { filename: string; mime: string; data: ArrayBuffer }
 }
@@ -65,7 +69,15 @@ function listTitles(tasks: Task[], now: number): string {
  * Executorul: Command → acțiune prin stratul de date (Repos). Ține și stiva pentru „anulează”.
  * Nu știe nimic de UI; întoarce text + eventual o rută.
  */
-export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: Rng; weather?: () => Promise<Forecast> } = {}) {
+export interface ExecutorOptions {
+  now?: () => number
+  rng?: Rng
+  weather?: () => Promise<Forecast>
+  /** modul AI (citit la fiecare comandă, ca schimbările din Setări să se aplice imediat); undefined = oprit */
+  ai?: () => AskFn | undefined
+}
+
+export function createExecutor(repos: Repos, opts: ExecutorOptions = {}) {
   const now = opts.now ?? Date.now
   const weather = opts.weather ?? (() => getForecast())
   const rng = opts.rng ?? Math.random
@@ -99,6 +111,19 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
   /** Designul „curent”: ultimul deschis sau creat. */
   async function currentDesign(): Promise<Design3D | undefined> {
     return (await repos.designs.list()).sort((x, y) => Math.max(y.openedAt ?? 0, y.createdAt) - Math.max(x.openedAt ?? 0, x.createdAt))[0]
+  }
+
+  async function createDesign(t: Template, over: { name?: string; params?: Record<string, number>; material?: string } = {}): Promise<Reply> {
+    const base = newDesign(t, over.name)
+    const d = await repos.designs.create({ ...base, params: { ...base.params, ...over.params }, material: over.material ?? base.material })
+    push(`designul „${d.name}”`, () => repos.designs.remove(d.id))
+    const e = estimate(t, d.params, d.material as never, d.infill)
+    const size = e.size.map((x) => Math.round(x)).join(' × ')
+    const label = d.name === t.name ? t.name : `„${d.name}” (${t.name.toLowerCase()})`
+    return {
+      text: `${label} creat: ${size} mm, ${d.material}, ~${Math.round(e.grams)} g, ${formatDuration(e.minutes)} de print. Spuneți-mi ce modific.`,
+      navigate: `/design3d/${d.id}`, changed: true,
+    }
   }
 
   async function priceOf(material: string): Promise<number | undefined> {
@@ -285,14 +310,7 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
             suggestions: m.suggestions.map((x) => `design 3D ${x.name.toLowerCase()}`),
           }
         }
-        const d = await repos.designs.create(newDesign(m.template))
-        push(`designul „${d.name}”`, () => repos.designs.remove(d.id))
-        const e = estimate(m.template, d.params, d.material as never, d.infill)
-        const size = e.size.map((x) => Math.round(x)).join(' × ')
-        return {
-          text: `${m.template.name} creat: ${size} mm, ${d.material}, ~${Math.round(e.grams)} g, ${formatDuration(e.minutes)} de print. Spuneți-mi ce modific.`,
-          navigate: `/design3d/${d.id}`, changed: true,
-        }
+        return createDesign(m.template)
       }
 
       case 'design.modify':
@@ -402,10 +420,33 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
     return { text: pick(R.unknown(a), rng) }
   }
 
-  /** Text → parse (cu proiectele cunoscute) → execute. */
+  /** Text → parse (cu proiectele cunoscute) → execute. Ce nu înțelege parserul merge la AI (dacă e activ). */
   async function handle(text: string): Promise<Reply> {
     const projects = (await repos.projects.list()).map((p) => p.name)
-    return execute(parse(text, { now: now(), projects }))
+    const cmd = parse(text, { now: now(), projects })
+    const ask = opts.ai?.()
+    const needsAi = cmd.intent === 'unknown' || (cmd.intent === 'design.new' && !matchTemplate(cmd.query).template)
+    if (!ask || !needsAi) return execute(cmd)
+
+    const a = await addressee()
+    let r
+    try {
+      r = await ask(text, { now: now(), projects, addressAs: a })
+    } catch (e) {
+      // AI indisponibil (offline, cheie, limită) → răspunsul obișnuit + motivul
+      const base = await execute(cmd)
+      return { ...base, text: `${base.text} (Mod AI: ${(e as Error).message})` }
+    }
+    if (r.kind === 'answer') return { text: r.answer, ai: true }
+    if (r.kind === 'design') {
+      const t = templateById(r.templateId)
+      if (t) return { ...(await createDesign(t, r)), ai: true }
+      return execute(cmd)
+    }
+    // comanda rescrisă trece O SINGURĂ DATĂ prin parser (fără buclă spre AI)
+    const again = parse(r.command, { now: now(), projects })
+    if (again.intent === 'unknown') return execute(cmd)
+    return { ...(await execute(again)), ai: true }
   }
 
   return { execute, handle, canUndo: () => undoStack.length > 0 }

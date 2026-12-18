@@ -56,6 +56,16 @@ Date și ore înțelese: azi, mâine, poimâine, diseară, zilele săptămânii,
 **Voce:** recunoașterea vorbirii merge în Chrome (Android/PC) și cere internet; pe iPhone poate lipsi, caz în care
 microfonul devine tastatură. Răspunsurile sunt citite cu o voce românească, dacă dispozitivul are una.
 
+## Mod AI (opțional)
+Setări → **Mod AI**: alegeți furnizorul și lipiți cheia API, apoi apăsați „Testează conexiunea”.
+- **Gemini** este gratuit, cu o cheie din [Google AI Studio](https://aistudio.google.com). Este varianta implicită.
+- **Claude Haiku 5.5** este ieftin, iar **Claude Sonnet 5.5** e pentru lucruri grele. Cheia se ia din [console.anthropic.com](https://console.anthropic.com).
+
+Comenzile obișnuite merg ca înainte, fără internet. Ajung la AI doar comenzile pe care Jarvis nu le înțelege: o formulare liberă
+(„ar trebui să nu uit de telefonul la bancă”), întrebări generale („la ce temperatură usuc PLA?”) sau un obiect 3D fără șablon
+(„vreau să fac ceva pentru șuruburi”), pentru care AI-ul alege șablonul și dimensiunile. Răspunsurile AI sunt marcate cu **AI**.
+Cheia rămâne doar pe dispozitivul pe care a fost introdusă: nu se sincronizează și nu ajunge în cod.
+
 ## Datele dumneavoastră
 - **Fără cont:** totul stă local, în browser (IndexedDB). Merge complet offline.
 - **Cu cont Google** (Setări → Cont și sincronizare): datele sunt în Firebase Firestore și apar pe toate dispozitivele în câteva
@@ -86,6 +96,7 @@ src/
 ├─ app/        layout, navigare, contextele pentru creier / focus / dispozitive
 ├─ modules/    câte un folder per modul; registry.ts = lista modulelor (navigația se construiește singură)
 ├─ brain/      „creierul” fără AI: parser (română, date, toleranță la greșeli), executor, răspunsuri, undo
+├─ ai/         mod AI opțional (Gemini / Claude) pentru ce nu înțelege parserul
 ├─ data/       modele + interfețe (repos.ts); local/ = Dexie, firebase/ = Firestore; UI-ul folosește doar useRepos()
 ├─ design/     geometrie, șabloane parametrice, materiale, estimări, STL
 ├─ voice/      recunoaștere + sinteză vocală
@@ -98,4 +109,4 @@ Un test de arhitectură verifică faptul că interfața nu importă direct Dexie
 
 ## Tehnologii
 React 19 · TypeScript · Vite · Tailwind 4 · Framer Motion · vite-plugin-pwa · Dexie · Firebase (Auth + Firestore, plan gratuit Spark) ·
-three.js · Web Speech API · Open-Meteo · Vitest. Totul e gratuit, fără chei secrete în cod.
+three.js · Web Speech API · Open-Meteo · Gemini / Claude API (opțional) · Vitest. Totul e gratuit (AI-ul Claude e opțional și plătit), fără chei secrete în cod.

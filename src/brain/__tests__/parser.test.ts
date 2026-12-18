@@ -78,6 +78,10 @@ const CASES: [string, Partial<Command> & { intent: Command['intent'] }][] = [
   ['cine ești', { intent: 'smalltalk', kind: 'cine' }],
   ['spune-mi o glumă', { intent: 'smalltalk', kind: 'gluma' }],
   ['ce știi să faci', { intent: 'help' }],
+  // fără potriviri false („bancă” ≠ „banc”; temperatura de printare ≠ vreme) → ajung la modul AI
+  ['ar trebui să nu uit de telefonul la bancă', { intent: 'unknown' }],
+  ['la ce temperatură usuc filamentul PLA?', { intent: 'unknown' }],
+  ['ce temperatură e afară', { intent: 'weather' }],
 ]
 
 describe('parser — fraze reale', () => {

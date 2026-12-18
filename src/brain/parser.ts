@@ -230,7 +230,9 @@ export function parse(text: string, ctx: ParseContext): Command {
   }
 
   // ── vreme ────────────────────────────────────────────────
-  if (/(^|\s)(vreme(a)?|ploua|ploaie|ploi|ninge|zapada|ninsoare|grade|temperatura|frig|cald|caldura|umbrela|soare|insorit|prognoza|meteo|innorat)(\s|$|\?)/.test(s) && !/^(adauga|noteaza|scrie|pune|aminteste)/.test(s)) {
+  if (/(^|\s)(vreme(a)?|ploua|ploaie|ploi|ninge|zapada|ninsoare|grade|temperatura|frig|cald|caldura|umbrela|soare|insorit|prognoza|meteo|innorat)(\s|$|\?)/.test(s) && !/^(adauga|noteaza|scrie|pune|aminteste)/.test(s)
+    // „temperatura duzei / la ce temperatură printez PLA” = întrebare de printare 3D, nu vreme
+    && !/(^|\s)(filament(ul)?|pla|petg|abs|asa|tpu|duza|duzei|patul(ui)?|print(ez|are|ul)?|imprimant\w*|usuc)(\s|$|\?)/.test(s)) {
     const topic = /ploua|ploaie|ploi|umbrela/.test(s) ? 'ploaie' : /ninge|zapada|ninsoare/.test(s) ? 'zapada' : /grade|temperatura|frig|cald/.test(s) ? 'temperatura' : 'general'
     return { intent: 'weather', day: Math.max(0, Math.min(6, dayFromTokens(t, now))), topic }
   }
@@ -305,7 +307,7 @@ export function parse(text: string, ctx: ParseContext): Command {
   if (/^(multumesc|multumim|mersi|merci|ms|mulțumesc|thanks|thank you|mersi mult|multumesc frumos|super|perfect|bravo)( mult| frumos)?( jarvis)?$/.test(s)) return { intent: 'smalltalk', kind: 'multumesc' }
   if (/^(cine esti|ce esti|cum te cheama|ce poti fi)( tu)?$/.test(s)) return { intent: 'smalltalk', kind: 'cine' }
   if (/^(ce faci|ce mai faci|cum esti|cum te simti|cum merge|ce mai zici)( jarvis)?$/.test(s)) return { intent: 'smalltalk', kind: 'ce_faci' }
-  if (/(gluma|banc|ceva amuzant|fa-ma sa rad)/.test(s)) return { intent: 'smalltalk', kind: 'gluma' }
+  if (/(^|\s)(gluma|glume|banc(ul)?|ceva amuzant|fa-ma sa rad)(\s|$|\?|!)/.test(s)) return { intent: 'smalltalk', kind: 'gluma' }
   if (/^(cat e ora|ce ora e|cat este ceasul|ora exacta)$/.test(s)) return { intent: 'smalltalk', kind: 'ora' }
   if (/^(ce zi e (azi|astazi)|ce data e (azi|astazi)?|in ce data suntem|ce zi suntem)$/.test(s)) return { intent: 'smalltalk', kind: 'data' }
   if (/^(ajutor|help|comenzi|ce stii( sa faci)?|ce poti( sa)?( face)?|ce comenzi (ai|stii|exista)|cum te folosesc)$/.test(s)) return { intent: 'help' }

@@ -31,9 +31,9 @@
   - [x] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
   - [x] 6.3 — configurația reală de la Vic + test pe site
 - [x] Etapa 7 — README final
-- [ ] Etapa 8 (opțională) — Mod AI  ← ÎN LUCRU
+- [x] Etapa 8 (opțională) — Mod AI
   - [x] 8.1 — modul `src/ai/` (Gemini + Claude), cheie locală, Setări → Mod AI + test conexiune
-  - [ ] 8.2 — legat de executor: comenzi neînțelese → AI, design 3D liber → șablon + parametri — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
+  - [x] 8.2 — legat de executor: comenzi neînțelese → AI, design 3D liber → șablon + parametri — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
 ## Etapa 1 — ce s-a făcut
 - Vite 8 + React 19 + TypeScript strict + Tailwind 4 + Framer Motion + vite-plugin-pwa + Vitest.
@@ -213,6 +213,13 @@
 - Setări → „Mod AI (opțional)”: comutator, furnizor, cheie (ascunsă), model Gemini, „Testează conexiunea”.
 - 292 teste OK (10 noi); e2e cu Gemini simulat (test conexiune), 0 erori în consolă.
 
+## Etapa 8.2 — ce s-a făcut
+- Executor: opțiunea `ai` (citită la fiecare comandă). Comenzile `unknown` și `design.new` fără șablon merg la AI. `command` trece o singură dată prin parser (fără buclă), `answer` devine răspuns direct, iar `design` creează designul (cu „anulează”). Dacă AI-ul cade (offline, cheie, limită), primiți răspunsul obișnuit plus motivul.
+- `Reply.ai`: insigna „AI” în chat; „Mă gândesc…” apare când răspunsul întârzie.
+- Parser: două potriviri false reparate („bancă” era luat drept „banc”; „temperatura de uscare a filamentului PLA” era luată drept vreme).
+- README: secțiunea Mod AI.
+- 302 teste OK (7 noi pentru executor + AI, 3 fraze noi pentru parser). E2E cu Gemini simulat: întrebare liberă (răspuns AI) și design liber (organizator creat și deschis).
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -223,7 +230,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 8.2 — în executor: `unknown` → askAi (dacă e activ) → command: rulează parserul pe comanda rescrisă (o singură dată, fără buclă) / answer: răspuns marcat AI / design: creează designul; `design.new` fără șablon → AI; fără internet/erori → sugestiile vechi.
+1. Toate etapele planificate sunt gata. Vic poate testa modul AI cu o cheie Gemini gratuită (Setări → Mod AI).
 2. Opțional mai târziu: bundle principal ~615 kB (205 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 3. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 

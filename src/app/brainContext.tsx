@@ -2,12 +2,13 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { useNavigate } from 'react-router-dom'
 import { useRepos } from '../data'
 import { createExecutor, type Reply } from '../brain/executor'
+import { askerFor, loadAiConfig } from '../ai'
 import { hasRecognition, listen, type Listener, type ListenError } from '../voice/recognition'
 import { hasSynthesis, speak, stopSpeaking } from '../voice/synthesis'
 import { useJarvis } from './jarvisState'
 import { saveFile } from '../lib/download'
 
-export interface ChatLine { id: number; from: 'vic' | 'jarvis'; text: string; suggestions?: string[] }
+export interface ChatLine { id: number; from: 'vic' | 'jarvis'; text: string; suggestions?: string[]; ai?: boolean }
 
 interface Brain {
   log: ChatLine[]
@@ -37,7 +38,8 @@ export function BrainProvider({ children }: { children: ReactNode }) {
   const repos = useRepos()
   const navigate = useNavigate()
   const { setReactor } = useJarvis()
-  const executor = useMemo(() => createExecutor(repos), [repos])
+  // configurația AI e citită la fiecare comandă (cheia stă doar pe acest dispozitiv)
+  const executor = useMemo(() => createExecutor(repos, { ai: () => askerFor(loadAiConfig()) }), [repos])
   const [log, setLog] = useState<ChatLine[]>([])
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
@@ -49,7 +51,7 @@ export function BrainProvider({ children }: { children: ReactNode }) {
 
   /** Jarvis răspunde: text în chat + voce (dacă e pornită în setări). */
   const respond = useCallback(async (reply: Reply, spoken: boolean) => {
-    addLine({ from: 'jarvis', text: reply.text, suggestions: reply.suggestions })
+    addLine({ from: 'jarvis', text: reply.text, suggestions: reply.suggestions, ai: reply.ai })
     if (reply.download) saveFile(reply.download.data, reply.download.filename, reply.download.mime)
     if (reply.navigate) setTimeout(() => navigate(reply.navigate!), 700)
     const s = await repos.settings.get()

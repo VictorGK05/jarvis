@@ -73,6 +73,7 @@ export default function HomePage() {
             <motion.div key={l.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
               className={l.from === 'vic' ? 'ml-10 flex justify-end' : 'mr-6'}>
               <div className={`rounded-lg px-3 py-2 text-sm ${l.from === 'vic' ? 'bg-cyan/10' : 'hud-panel'}`}>
+                {l.ai && <span className="mr-1.5 rounded border border-gold/50 px-1 text-[10px] font-semibold text-gold" title="Răspuns prin modul AI">AI</span>}
                 {l.text}
                 {l.suggestions && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -85,6 +86,7 @@ export default function HomePage() {
             </motion.div>
           ))}
         </AnimatePresence>
+        {busy && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mr-6 text-sm text-cyan-dim">Mă gândesc…</motion.p>}
         {interim && <p className="ml-10 text-right text-sm italic text-cyan-dim">{interim}…</p>}
         <div ref={endRef} />
       </div>
