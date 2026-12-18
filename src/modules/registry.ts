@@ -36,5 +36,5 @@ export const modules: ModuleDef[] = [
   { id: 'design-detail', path: '/design3d/:id', title: 'Design', icon: 'design', nav: 'hidden', Component: lazy(() => import('./design/DesignDetail')) },
   { id: 'search', path: '/cautare', title: 'Căutare', icon: 'search', nav: 'more', Component: soon('Căutare', 'Etapa 5') },
   { id: 'devices', path: '/dispozitive', title: 'Dispozitive', icon: 'devices', nav: 'more', Component: soon('Dispozitive', 'Etapa 5') },
-  { id: 'settings', path: '/setari', title: 'Setări', icon: 'settings', nav: 'more', Component: soon('Setări', 'Etapa 5') },
+  { id: 'settings', path: '/setari', title: 'Setări', icon: 'settings', nav: 'more', Component: lazy(() => import('./settings/SettingsPage')) },
 ]

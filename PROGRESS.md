@@ -20,7 +20,12 @@
   - [x] 4b.1 — date + șabloane + materiale + estimări + pagini (fără 3D)
   - [x] 4b.2 — vizualizare 3D (three.js, încărcat leneș)
   - [x] 4b.3 — comenzi de modificare + export STL
-- [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire  ← URMEAZĂ
+- [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire  ← ÎN LUCRU
+  - [x] 5.1 — Setări
+  - [ ] 5.2 — Căutare globală
+  - [ ] 5.3 — Dispozitive
+  - [ ] 5.4 — Backup
+  - [ ] 5.5 — Șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
 - [ ] Etapa 7 — README final
 - [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
@@ -132,6 +137,12 @@
 - DesignDetail: buton „Exportă STL” + exemple de comenzi.
 - 237 teste OK (29 fraze design noi + 2 teste executor); e2e (comenzi pe designul deschis, STL din buton și din comandă — 108 triunghiuri la organizatorul cu 5 compartimente), 0 erori în consolă.
 
+## Etapa 5.1 — ce s-a făcut
+- `src/modules/settings/SettingsPage.tsx`: nume, adresare („domnule”/nume), voce on/off + viteză + „Testează vocea”, sunete (cu semnal de probă), stare microfon, ora briefingului + „Arată din nou briefingul de azi”, preț filament lei/kg pe material.
+- `Settings.filamentPrices` folosit în estimările Design 3D (pagini + executor); salutul de pe Acasă folosește numele din setări.
+- Bug reparat: `settings.update` e acum în tranzacție Dexie (modificările rapide simultane se suprascriau).
+- 239 teste OK; e2e (modificări salvate după reîncărcare, salut cu numele nou), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -142,7 +153,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 5 (de împărțit): 5.1 Setări (nume, adresare, voce + viteză, sunete, ora briefingului, preț filament/kg pt. design 3D), 5.2 Căutare globală (taskuri, notițe, proiecte, obiceiuri, designuri), 5.3 Dispozitive (model Device, ultimul modul/context, „continuă de unde ai rămas”), 5.4 Backup (export/import JSON), 5.5 Șlefuire.
+1. Etapa 5 (restul): 5.2 Căutare globală (taskuri, notițe, proiecte, obiceiuri, designuri), 5.3 Dispozitive (model Device, ultimul modul/context, „continuă de unde ai rămas”), 5.4 Backup (export/import JSON), 5.5 Șlefuire.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii
@@ -154,4 +165,3 @@
 
 ## Probleme cunoscute
 - Notificarea de final focus apare doar dacă permisiunea a fost dată (se cere la pornirea din pagina Focus); pe iPhone doar ca PWA instalat.
-- Briefingul nu are încă oră configurabilă din UI (implicit 7:00) — vine cu Setările în Etapa 5.

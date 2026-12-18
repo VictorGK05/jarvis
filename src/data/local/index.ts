@@ -72,9 +72,12 @@ class DexieSettings implements SettingsRepo {
     return { ...DEFAULT_SETTINGS, ...row?.value }
   }
   async update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<Settings> {
-    const next = { ...(await this.get()), ...patch, updatedAt: this.now() }
-    await this.db.meta.put({ key: 'settings', value: next })
-    return next
+    // tranzacție: două modificări rapide (ex. nume + comutator) nu se suprascriu una pe alta
+    return this.db.transaction('rw', this.db.meta, async () => {
+      const next = { ...(await this.get()), ...patch, updatedAt: this.now() }
+      await this.db.meta.put({ key: 'settings', value: next })
+      return next
+    })
   }
   watch(cb: (s: Settings) => void): () => void {
     const sub = liveQuery(() => this.get()).subscribe({ next: cb, error: (e) => console.error(e) })

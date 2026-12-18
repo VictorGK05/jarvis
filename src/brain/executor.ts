@@ -97,9 +97,13 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
     return (await repos.designs.list()).sort((x, y) => Math.max(y.openedAt ?? 0, y.createdAt) - Math.max(x.openedAt ?? 0, x.createdAt))[0]
   }
 
-  function designSummary(d: Design3D): string {
+  async function priceOf(material: string): Promise<number | undefined> {
+    return (await repos.settings.get()).filamentPrices?.[material]
+  }
+
+  async function designSummary(d: Design3D): Promise<string> {
     const tm = templateById(d.templateId)!
-    const e = estimate(tm, d.params, d.material as MaterialId, d.infill)
+    const e = estimate(tm, d.params, d.material as MaterialId, d.infill, await priceOf(d.material))
     return `${e.size.map((x) => Math.round(x)).join(' × ')} mm, ~${Math.round(e.grams)} g, ${e.cost.toFixed(2).replace('.', ',')} lei`
   }
 
@@ -300,11 +304,11 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
 
         if (cmd.intent === 'design.export') {
           const data = toSTL(meshOf(tm.build(d.params)), d.name)
-          return { text: `Am exportat „${d.name}” ca STL. Deschideți-l în slicer (${designSummary(d)}).`, download: { filename: `${slug(d.name)}.stl`, mime: 'model/stl', data } }
+          return { text: `Am exportat „${d.name}” ca STL. Deschideți-l în slicer (${await designSummary(d)}).`, download: { filename: `${slug(d.name)}.stl`, mime: 'model/stl', data } }
         }
 
         if (cmd.intent === 'design.info') {
-          const e = estimate(tm, d.params, mat, d.infill)
+          const e = estimate(tm, d.params, mat, d.infill, await priceOf(mat))
           const m = MATERIALS[mat]
           const size = `${e.size.map((x) => Math.round(x)).join(' × ')} mm`
           const text = {
@@ -325,7 +329,7 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
           await repos.designs.update(d.id, withVersion(d, { material: m.id }, t))
           push(`materialul (${d.material})`, async () => { await repos.designs.update(d.id, { material: d.material, versions: d.versions }) })
           const nd = (await repos.designs.get(d.id))!
-          return { text: `Gata, ${m.id}. Duză ${m.nozzle[0]}–${m.nozzle[1]} °C, pat ${m.bed[0]}–${m.bed[1]} °C. Acum: ${designSummary(nd)}.`, navigate: go, changed: true }
+          return { text: `Gata, ${m.id}. Duză ${m.nozzle[0]}–${m.nozzle[1]} °C, pat ${m.bed[0]}–${m.bed[1]} °C. Acum: ${await designSummary(nd)}.`, navigate: go, changed: true }
         }
 
         // modificări
@@ -339,7 +343,7 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         push(`modificarea designului „${d.name}”`, async () => { await repos.designs.update(d.id, { params: d.params, infill: d.infill, versions: d.versions }) })
         const nd = (await repos.designs.get(d.id))!
         const miss = res.unknown.length ? ` (${tm.name} nu are ${res.unknown.map((u) => `„${u}”`).join(', ')})` : ''
-        return { text: `${res.lines.map(describeLine).join('; ')}.${miss} Acum: ${designSummary(nd)}.`, navigate: go, changed: true }
+        return { text: `${res.lines.map(describeLine).join('; ')}.${miss} Acum: ${await designSummary(nd)}.`, navigate: go, changed: true }
       }
 
       case 'smalltalk': {

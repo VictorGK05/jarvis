@@ -102,3 +102,13 @@ describe('seed concurent', () => {
     expect(await repos.projects.list()).toHaveLength(3)
   })
 })
+
+describe('setări — modificări simultane', () => {
+  it('nu se pierd', async () => {
+    const { createLocalRepos } = await import('../local')
+    const { JarvisDB } = await import('../local/db')
+    const r = createLocalRepos(new JarvisDB('settings-race'))
+    await Promise.all([r.settings.update({ displayName: 'Victor' }), r.settings.update({ voiceOn: false }), r.settings.update({ addressAs: 'Vic' })])
+    expect(await r.settings.get()).toMatchObject({ displayName: 'Victor', voiceOn: false, addressAs: 'Vic' })
+  })
+})

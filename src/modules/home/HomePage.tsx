@@ -40,7 +40,7 @@ export default function HomePage() {
         {formatDateRo(now).toUpperCase()}
       </motion.p>
       <motion.h1 className="hud-title glow mt-2 text-center text-xl md:text-2xl" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-        {greetingFor(now)}, Vic
+        {greetingFor(now)}, {settings?.displayName ?? 'Vic'}
       </motion.h1>
 
       <button className="mt-6 rounded-full" aria-label={canListen ? (listening ? 'Oprește ascultarea' : 'Vorbește cu Jarvis') : 'Reactor'}

@@ -113,6 +113,8 @@ export interface Settings {
   soundsOn: boolean
   briefingHour: number
   lastBriefingDate?: string
+  /** prețul filamentului (lei/kg) pe material; lipsă = valoarea implicită */
+  filamentPrices?: Record<string, number>
   /** proiectele inițiale au fost create */
   seeded: boolean
   updatedAt: number

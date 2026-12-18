@@ -1,7 +1,7 @@
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useLive, useRepos } from '../../data'
-import type { Design3D } from '../../data/models'
+import type { Design3D, Settings } from '../../data/models'
 import { TEMPLATES, templateById } from '../../design/templates'
 import { newDesign } from '../../design/designs'
 import { estimate } from '../../design/estimate'
@@ -10,6 +10,7 @@ import type { MaterialId } from '../../design/materials'
 export default function DesignsPage() {
   const { designs } = useRepos()
   const list = useLive<Design3D[]>((r) => r.designs)
+  const settings = useLive<Settings>((r) => r.settings)
   const navigate = useNavigate()
   const sorted = [...(list ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)
 
@@ -27,7 +28,7 @@ export default function DesignsPage() {
           {sorted.map((d) => {
             const t = templateById(d.templateId)
             if (!t) return null
-            const e = estimate(t, d.params, d.material as MaterialId, d.infill)
+            const e = estimate(t, d.params, d.material as MaterialId, d.infill, settings?.filamentPrices?.[d.material])
             return (
               <motion.li key={d.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <Link to={`/design3d/${d.id}`} className="hud-panel block p-4">

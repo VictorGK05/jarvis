@@ -201,3 +201,16 @@ describe('executor — modificări design 3D', () => {
     expect(r.navigate).toBe(`/design3d/${box.id}`)
   })
 })
+
+describe('executor — setări', () => {
+  it('prețul filamentului din setări schimbă costul; adresarea „Vic”', async () => {
+    const { repos, brain } = await setup()
+    await brain.handle('design 3D cutie')
+    const before = (await brain.handle('cât costă printul')).text
+    await repos.settings.update({ filamentPrices: { PLA: 200 }, addressAs: 'Vic' })
+    const after = (await brain.handle('cât costă printul')).text
+    const lei = (t: string) => Number(/(\d+,\d+) lei/.exec(t)![1]!.replace(',', '.'))
+    expect(lei(after)).toBeCloseTo(lei(before) * 2, 1)
+    expect((await brain.handle('cât durează')).text).toContain(', Vic.')
+  })
+})

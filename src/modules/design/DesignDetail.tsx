@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLive, useRepos } from '../../data'
-import type { Design3D } from '../../data/models'
+import type { Design3D, Settings } from '../../data/models'
 import { clampParam, templateById } from '../../design/templates'
 import { estimate, formatDuration, recommendations, recommendedInfill } from '../../design/estimate'
 import { MATERIALS, MATERIAL_IDS, type MaterialId } from '../../design/materials'
@@ -24,6 +24,7 @@ export default function DesignDetail() {
   const { designs } = useRepos()
   const navigate = useNavigate()
   const all = useLive<Design3D[]>((r) => r.designs)
+  const settings = useLive<Settings>((r) => r.settings)
   const d = all?.find((x) => x.id === id)
   // un slider trage multe valori: salvăm versiunea o singură dată pe gest
   const dragging = useRef(false)
@@ -53,7 +54,7 @@ export default function DesignDetail() {
     setParams(next)
     void change({ params: next }, version)
   }
-  const e = estimate(t, P, mat, d.infill)
+  const e = estimate(t, P, mat, d.infill, settings?.filamentPrices?.[mat])
   const m = MATERIALS[mat]
 
   const change = (patch: Partial<Pick<Design3D, 'params' | 'material' | 'infill'>>, version = true) =>
