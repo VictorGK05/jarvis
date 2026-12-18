@@ -99,6 +99,8 @@ export interface Design3D extends BaseEntity {
   /** umplutură % */
   infill: number
   projectId?: string
+  /** ultima deschidere (designul „curent” pt. comenzi) */
+  openedAt?: number
   /** istoric (cele mai vechi primele), pt. „anulează” și revenire */
   versions: DesignVersion[]
 }

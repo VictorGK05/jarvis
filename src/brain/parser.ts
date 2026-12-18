@@ -1,4 +1,5 @@
 import { matchTemplate } from '../design/match'
+import { parseDesign } from './designParse'
 import { parseDate } from './dates'
 import { readNumber } from './dates'
 import { similarity, tokenize, type Tokens } from './tokens'
@@ -164,6 +165,10 @@ export function parse(text: string, ctx: ParseContext): Command {
   // ── anulează ─────────────────────────────────────────────
   if (/^(anuleaza|undo|revino|da inapoi|nu am gresit|am gresit|greseala|anuleaza ultima( actiune| comanda)?|nu e bine|las-o balta)$/.test(s))
     return { intent: 'undo' }
+
+  // ── design 3D: modificări / material / info / export ─────
+  const dc = parseDesign(text)
+  if (dc) return dc
 
   // ── focus ────────────────────────────────────────────────
   if (/^(opreste|stop|termina|incheie|gata cu|anuleaza|pune pauza la|inchide)( te rog)?( sesiunea de)? (focus(ul)?|pomodoro|timer(ul)?|concentrare(a)?)$/.test(s) || s === 'stop focus')

@@ -17,6 +17,10 @@ export type Command =
   | { intent: 'briefing' }
   | { intent: 'nav.open'; module: ModuleTarget }
   | { intent: 'design.new'; query: string }
+  | { intent: 'design.modify'; changes: DesignChange[]; unsupported?: string }
+  | { intent: 'design.material'; material: string }
+  | { intent: 'design.info'; topic: 'masa' | 'cost' | 'timp' | 'dimensiuni' | 'filament' | 'material' | 'general' }
+  | { intent: 'design.export' }
   | { intent: 'undo' }
   | { intent: 'help' }
   | { intent: 'smalltalk'; kind: 'salut' | 'multumesc' | 'cine' | 'ce_faci' | 'gluma' | 'ora' | 'data' }
@@ -29,3 +33,13 @@ export interface ParseContext {
   /** numele proiectelor existente (ajută la separarea „proiect” / „titlu”) */
   projects?: string[]
 }
+
+/** O modificare cerută pe designul curent. `dim` = cuvântul folosit (normalizat), ex. „inaltime”. */
+export type DesignChange =
+  | { kind: 'set'; dim: string; value: number }
+  | { kind: 'delta'; dim: string; value: number }
+  /** procent: +20 = cu 20% mai mult */
+  | { kind: 'pct'; dim: string; value: number }
+  | { kind: 'toggle'; dim: string; on: boolean }
+  | { kind: 'scale'; factor: number }
+  | { kind: 'infill'; value: number }

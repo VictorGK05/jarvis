@@ -8,7 +8,8 @@ import { MATERIALS, MATERIAL_IDS, type MaterialId } from '../../design/materials
 import { previousVersion, withVersion } from '../../design/designs'
 import { Icon } from '../../ui/Icon'
 import { inputCls } from '../../ui/Modal'
-import { meshOf, renderBuffers } from '../../design/geometry'
+import { meshOf, renderBuffers, toSTL } from '../../design/geometry'
+import { saveFile, slug } from '../../lib/download'
 
 const DesignViewer = lazy(() => import('./DesignViewer'))
 
@@ -27,7 +28,12 @@ export default function DesignDetail() {
   // un slider trage multe valori: salvăm versiunea o singură dată pe gest
   const dragging = useRef(false)
   const [name, setName] = useState('')
-  useEffect(() => { if (d) setName(d.name) }, [d?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!d) return
+    setName(d.name)
+    // designul deschis devine „curent” pentru comenzile vocale („mai înalt cu 2 cm”)
+    void designs.update(d.id, { openedAt: Date.now() })
+  }, [d?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const webgl = useMemo(hasWebGL, [])
   const tmpl = d ? templateById(d.templateId) : undefined
   // parametrii afișați: locali (răspuns instant la slider), sincronizați din baza de date
@@ -129,6 +135,12 @@ export default function DesignDetail() {
         <h2 className="hud-title text-sm">Recomandări</h2>
         <ul className="mt-2 space-y-1 text-sm">{recommendations(t, P, mat, d.infill).map((r) => <li key={r} className="text-gold">› {r}</li>)}</ul>
       </div>
+
+      <button onClick={() => saveFile(toSTL(meshOf(t.build(P)), d.name), `${slug(d.name)}.stl`, 'model/stl')}
+        className="mt-4 w-full rounded-lg border border-gold/60 bg-gold/10 py-3 font-hud text-base font-semibold text-gold">
+        Exportă STL
+      </button>
+      <p className="mt-3 text-center text-xs text-muted">Comenzi: „mai înalt cu 2 cm”, „lățimea 80 mm”, „fă-l din PETG”, „cât cântărește”, „exportă STL”.</p>
 
       <div className="mt-4 flex gap-2">
         <input readOnly value={`${e.triangles} triunghiuri · volum ${e.volumeCm3} cm³`} className={`${inputCls} flex-1 text-xs text-muted`} aria-label="Detalii plasă" />

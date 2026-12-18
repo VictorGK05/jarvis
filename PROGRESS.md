@@ -16,11 +16,11 @@
   - [x] 4.2 — Obiceiuri
   - [x] 4.3 — Focus
   - [x] 4.4 — Briefing
-- [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)  ← ÎN LUCRU
+- [x] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
   - [x] 4b.1 — date + șabloane + materiale + estimări + pagini (fără 3D)
   - [x] 4b.2 — vizualizare 3D (three.js, încărcat leneș)
-  - [ ] 4b.3 — comenzi de modificare + export STL
-- [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
+  - [x] 4b.3 — comenzi de modificare + export STL
+- [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire  ← URMEAZĂ
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
 - [ ] Etapa 7 — README final
 - [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
@@ -125,6 +125,13 @@
 - DesignDetail: vizualizare 300–380 px; fără WebGL → dimensiuni + mesaj; parametrii au stare locală (slider instant, salvare în DB, versiune o dată pe gest).
 - 207 teste OK; e2e cu WebGL (telefon 412 px + PC 1366 px, modificare parametru → model reconstruit), 0 erori în consolă.
 
+## Etapa 4b.3 — ce s-a făcut
+- `src/brain/designParse.ts` (rulat devreme în parser, pe textul necorectat fuzzy): relativ („mai înalt cu 2 cm”, „mai scurt cu 1,5 cm”, „mai subțire”, „mai înaltă cu 20%”), absolut („lățimea 80 mm”, „înălțimea de 5 cm”, „pereți de 3 mm”, „unghiul 70 de grade”, „4/cinci compartimente”, „lungime 100 și lățime 60”), da/nu („adaugă capac”, „fără capac”, „scoate capacul”), scară („pune-l pe dublu”, „la jumătate”, „mai mare cu 10%”), umplutură, material („fă-l din PETG”), info („cât cântărește / costă / durează”, „ce dimensiuni are”), export („exportă STL”); nesuportate (colțuri rotunjite, teșituri, găuri de șurub, text) → răspuns clar.
+- `src/design/apply.ts`: alias → parametru (cu grupuri de sinonime grosime/perete etc.), limite, linii „Înălțime: 40 mm → 60 mm (limita șablonului)”.
+- Executor: design.modify / material / info / export pe designul curent (`openedAt`, setat la deschiderea paginii); versiuni + „anulează”; `Reply.download` → BrainProvider descarcă fișierul (`src/lib/download.ts`).
+- DesignDetail: buton „Exportă STL” + exemple de comenzi.
+- 237 teste OK (29 fraze design noi + 2 teste executor); e2e (comenzi pe designul deschis, STL din buton și din comandă — 108 triunghiuri la organizatorul cu 5 compartimente), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -135,8 +142,8 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 4b.3 — intenții design.modify („mai înalt cu 2 cm”, „lățimea 80 mm”, „pereți de 3 mm”, „adaugă capac”, „4 compartimente”), design.material („fă-l din PETG”), design.info („cât cântărește”), design.export (STL din `toSTL`); designul „curent” = ultimul deschis.
-2. Setări (Etapa 5): ora briefingului, adresare, voce — câmpurile există deja în `Settings`.
+1. Etapa 5 (de împărțit): 5.1 Setări (nume, adresare, voce + viteză, sunete, ora briefingului, preț filament/kg pt. design 3D), 5.2 Căutare globală (taskuri, notițe, proiecte, obiceiuri, designuri), 5.3 Dispozitive (model Device, ultimul modul/context, „continuă de unde ai rămas”), 5.4 Backup (export/import JSON), 5.5 Șlefuire.
+2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).

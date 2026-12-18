@@ -160,3 +160,44 @@ describe('executor — design 3D', () => {
     expect(await repos.designs.list()).toHaveLength(0)
   })
 })
+
+describe('executor — modificări design 3D', () => {
+  it('modifică designul curent, material, info, export, anulează', async () => {
+    const { repos, brain } = await setup()
+    expect((await brain.handle('mai înalt cu 2 cm')).text).toMatch(/niciun design/)
+    await brain.handle('design 3D cutie')
+    let r = await brain.handle('mai înaltă cu 2 cm')
+    expect(r.text).toMatch(/^Înălțime: 40 mm → 60 mm\. Acum: 80 × 60 × 60 mm/)
+    r = await brain.handle('lățimea 80 mm și pereți de 3 mm')
+    expect(r.text).toContain('Lățime: 60 mm → 80 mm; Perete: 2 mm → 3 mm')
+    r = await brain.handle('adaugă capac')
+    expect(r.text).toContain('Capac: nu → da')
+    r = await brain.handle('înălțimea 2 metri')
+    expect(r.text).toContain('(limita șablonului)')
+    r = await brain.handle('unghiul 70 de grade')
+    expect(r.text).toMatch(/Cutie nu are „unghiul”/)
+    r = await brain.handle('fă-l din PETG')
+    expect(r.text).toMatch(/^Gata, PETG\. Duză 230–250/)
+    expect((await brain.handle('cât cântărește')).text).toMatch(/cântărește cam \d+ g în PETG/)
+    expect((await brain.handle('rotunjește colțurile')).text).toMatch(/colțuri rotunjite/)
+    const ex = await brain.handle('exportă STL')
+    expect(ex.download?.filename).toBe('cutie.stl')
+    expect(ex.download!.data.byteLength).toBeGreaterThan(84)
+    await brain.handle('anulează') // material
+    await brain.handle('anulează') // înălțime 2 m
+    const d = (await repos.designs.list())[0]!
+    expect(d.material).toBe('PLA')
+    expect(d.params).toMatchObject({ H: 60, W: 80, t: 3, capac: 1 })
+  })
+
+  it('designul curent = ultimul deschis; pe dublu', async () => {
+    const { repos, brain } = await setup()
+    await brain.handle('design 3D cutie')
+    await brain.handle('design 3D distanțier')
+    const box = (await repos.designs.list()).find((x) => x.templateId === 'cutie')!
+    await repos.designs.update(box.id, { openedAt: NOW + 1000 })
+    const r = await brain.handle('pune-l pe dublu')
+    expect(r.text).toContain('Lungime: 80 mm → 160 mm')
+    expect(r.navigate).toBe(`/design3d/${box.id}`)
+  })
+})

@@ -5,6 +5,7 @@ import { createExecutor, type Reply } from '../brain/executor'
 import { hasRecognition, listen, type Listener, type ListenError } from '../voice/recognition'
 import { hasSynthesis, speak, stopSpeaking } from '../voice/synthesis'
 import { useJarvis } from './jarvisState'
+import { saveFile } from '../lib/download'
 
 export interface ChatLine { id: number; from: 'vic' | 'jarvis'; text: string; suggestions?: string[] }
 
@@ -49,6 +50,7 @@ export function BrainProvider({ children }: { children: ReactNode }) {
   /** Jarvis răspunde: text în chat + voce (dacă e pornită în setări). */
   const respond = useCallback(async (reply: Reply, spoken: boolean) => {
     addLine({ from: 'jarvis', text: reply.text, suggestions: reply.suggestions })
+    if (reply.download) saveFile(reply.download.data, reply.download.filename, reply.download.mime)
     if (reply.navigate) setTimeout(() => navigate(reply.navigate!), 700)
     const s = await repos.settings.get()
     // vorbim mereu când comanda a fost vorbită; la text, doar dacă vocea e pornită

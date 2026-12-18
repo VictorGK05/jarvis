@@ -13,6 +13,13 @@ import { buildBriefing } from './briefing'
 import { matchTemplate } from '../design/match'
 import { newDesign } from '../design/designs'
 import { estimate, formatDuration } from '../design/estimate'
+import { applyChanges, describeLine } from '../design/apply'
+import { withVersion } from '../design/designs'
+import { templateById } from '../design/templates'
+import { MATERIALS, type MaterialId } from '../design/materials'
+import { meshOf, toSTL } from '../design/geometry'
+import { slug } from '../lib/download'
+import type { Design3D } from '../data/models'
 import { getForecast, weatherReply, type Forecast } from '../services/weather'
 
 /** Răspunsul lui Jarvis la o comandă. */
@@ -23,6 +30,8 @@ export interface Reply {
   suggestions?: string[]
   /** comanda a modificat date (pt. animații/sunete) */
   changed?: boolean
+  /** fișier de descărcat (ex. STL) */
+  download?: { filename: string; mime: string; data: ArrayBuffer }
 }
 
 interface UndoEntry { label: string; run: () => Promise<void> }
@@ -81,6 +90,17 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
     const left = dueToday(await repos.habits.list(), t).filter((h) => !logs.some((l) => l.habitId === h.id && l.date === day))
     const rest = left.length ? ` Mai rămân azi: ${left.map((h) => h.name).join(', ')}.` : ' Toate obiceiurile de azi sunt bifate.'
     return { text: pick(R.habitDone(habit.name, streak, a), rng) + rest, changed: true }
+  }
+
+  /** Designul „curent”: ultimul deschis sau creat. */
+  async function currentDesign(): Promise<Design3D | undefined> {
+    return (await repos.designs.list()).sort((x, y) => Math.max(y.openedAt ?? 0, y.createdAt) - Math.max(x.openedAt ?? 0, x.createdAt))[0]
+  }
+
+  function designSummary(d: Design3D): string {
+    const tm = templateById(d.templateId)!
+    const e = estimate(tm, d.params, d.material as MaterialId, d.infill)
+    return `${e.size.map((x) => Math.round(x)).join(' × ')} mm, ~${Math.round(e.grams)} g, ${e.cost.toFixed(2).replace('.', ',')} lei`
   }
 
   async function execute(cmd: Command): Promise<Reply> {
@@ -265,6 +285,61 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
           text: `${m.template.name} creat: ${size} mm, ${d.material}, ~${Math.round(e.grams)} g, ${formatDuration(e.minutes)} de print. Spuneți-mi ce modific.`,
           navigate: `/design3d/${d.id}`, changed: true,
         }
+      }
+
+      case 'design.modify':
+      case 'design.material':
+      case 'design.info':
+      case 'design.export': {
+        const d = await currentDesign()
+        if (!d) return { text: `Nu aveți niciun design, ${a}. Spuneți de exemplu „vreau un design 3D pentru o cutie”.`, suggestions: ['design 3D cutie', 'design 3D suport telefon'] }
+        const tm = templateById(d.templateId)
+        if (!tm) return { text: `Șablonul designului „${d.name}” nu mai există.` }
+        const go = `/design3d/${d.id}`
+        const mat = d.material as MaterialId
+
+        if (cmd.intent === 'design.export') {
+          const data = toSTL(meshOf(tm.build(d.params)), d.name)
+          return { text: `Am exportat „${d.name}” ca STL. Deschideți-l în slicer (${designSummary(d)}).`, download: { filename: `${slug(d.name)}.stl`, mime: 'model/stl', data } }
+        }
+
+        if (cmd.intent === 'design.info') {
+          const e = estimate(tm, d.params, mat, d.infill)
+          const m = MATERIALS[mat]
+          const size = `${e.size.map((x) => Math.round(x)).join(' × ')} mm`
+          const text = {
+            masa: `„${d.name}” cântărește cam ${Math.round(e.grams)} g în ${mat}, cu umplutură ${d.infill}%.`,
+            cost: `Printul costă aproximativ ${e.cost.toFixed(2).replace('.', ',')} lei (${Math.round(e.grams)} g de ${mat}).`,
+            timp: `Cam ${formatDuration(e.minutes)} de print, ${a}. Estimare — slicerul vă dă cifra exactă.`,
+            dimensiuni: `„${d.name}”: ${size}.`,
+            filament: `Aproximativ ${String(e.meters).replace('.', ',')} m de filament de 1,75 mm.`,
+            material: `${mat}: duză ${m.nozzle[0]}–${m.nozzle[1]} °C, pat ${m.bed[0]}–${m.bed[1]} °C. Bun pentru ${m.goodFor}.`,
+            general: `„${d.name}”: ${size}, ${mat}, ~${Math.round(e.grams)} g, ${String(e.meters).replace('.', ',')} m, ${e.cost.toFixed(2).replace('.', ',')} lei, ${formatDuration(e.minutes)} de print.`,
+          }[cmd.topic]
+          return { text, navigate: go }
+        }
+
+        if (cmd.intent === 'design.material') {
+          if (cmd.material === d.material) return { text: `„${d.name}” e deja din ${d.material}, ${a}.` }
+          const m = MATERIALS[cmd.material as MaterialId]
+          await repos.designs.update(d.id, withVersion(d, { material: m.id }, t))
+          push(`materialul (${d.material})`, async () => { await repos.designs.update(d.id, { material: d.material, versions: d.versions }) })
+          const nd = (await repos.designs.get(d.id))!
+          return { text: `Gata, ${m.id}. Duză ${m.nozzle[0]}–${m.nozzle[1]} °C, pat ${m.bed[0]}–${m.bed[1]} °C. Acum: ${designSummary(nd)}.`, navigate: go, changed: true }
+        }
+
+        // modificări
+        if (cmd.unsupported) return { text: `Încă nu știu să fac ${cmd.unsupported}, ${a}. Șabloanele mele au doar forme drepte. Vine într-o versiune viitoare.` }
+        const res = applyChanges(tm, d.params, d.infill, cmd.changes)
+        if (!res.lines.length) {
+          const names = tm.params.map((p) => p.label.toLowerCase()).join(', ')
+          return { text: `${tm.name} nu are ${res.unknown.map((u) => `„${u}”`).join(', ') || 'asta'}. Pot schimba: ${names}.` }
+        }
+        await repos.designs.update(d.id, withVersion(d, { params: res.params, infill: res.infill }, t))
+        push(`modificarea designului „${d.name}”`, async () => { await repos.designs.update(d.id, { params: d.params, infill: d.infill, versions: d.versions }) })
+        const nd = (await repos.designs.get(d.id))!
+        const miss = res.unknown.length ? ` (${tm.name} nu are ${res.unknown.map((u) => `„${u}”`).join(', ')})` : ''
+        return { text: `${res.lines.map(describeLine).join('; ')}.${miss} Acum: ${designSummary(nd)}.`, navigate: go, changed: true }
       }
 
       case 'smalltalk': {
