@@ -81,8 +81,14 @@ export async function buildBriefing(repos: Repos, now: number, forecast?: Foreca
     })
   }
 
+  // amintire de backup (dacă există date și ultimul backup e vechi)
+  const DAYS14 = 14 * 86400000
+  if ((tasks.length || (await repos.notes.list()).length) && (!s.lastBackupAt || now - s.lastBackupAt > DAYS14)) {
+    lines.push({ icon: '💾', title: 'Backup', link: '/setari', text: s.lastBackupAt ? `Ultimul backup e de acum ${Math.round((now - s.lastBackupAt) / 86400000)} zile. Spuneți „fă un backup”.` : 'Nu ați făcut încă niciun backup. Spuneți „fă un backup”.' })
+  }
+
   const date = formatDateRo(d)
-  const speech = `${greeting}. Astăzi e ${date}. ${lines.map((l) => (l.title === 'Taskuri' || l.title === 'Obiceiuri' || l.title === 'Focus' || l.title === 'Proiect' ? l.text : `Vremea: ${l.text}`)).join(' ')}`
+  const speech = `${greeting}. Astăzi e ${date}. ${lines.map((l) => (l.title !== 'Vreme' ? l.text : `Vremea: ${l.text}`)).join(' ')}`
   return { greeting, date, lines, speech }
 }
 

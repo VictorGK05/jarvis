@@ -1,8 +1,10 @@
 import type { Repos } from '../data/repos'
 import type { Task } from '../data/models'
 import { endOfDay, filterTasks, projectProgress, sortTasks, startOfDay } from '../data/logic/tasks'
-import { formatDue } from '../lib/format'
+import { formatDue, pl } from '../lib/format'
+export { pl }
 import { KIND_LABEL, searchAll } from '../data/logic/search'
+import { backupFilename, backupSummary } from '../data/logic/backup'
 import { currentStreak, dateKey, dueToday } from '../data/logic/habits'
 import { formatMinutes, minutesOn, remainingMs } from '../data/logic/focus'
 import { greetingFor, formatDateRo } from '../lib/greeting'
@@ -346,6 +348,17 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         const nd = (await repos.designs.get(d.id))!
         const miss = res.unknown.length ? ` (${tm.name} nu are ${res.unknown.map((u) => `„${u}”`).join(', ')})` : ''
         return { text: `${res.lines.map(describeLine).join('; ')}.${miss} Acum: ${await designSummary(nd)}.`, navigate: go, changed: true }
+      }
+
+      case 'backup': {
+        const b = await repos.backup.exportAll()
+        await repos.settings.update({ lastBackupAt: t })
+        const sum = backupSummary(b)
+        const json = JSON.stringify(b)
+        return {
+          text: `Backup gata: ${pl(sum.tasks, 'task', 'taskuri')}, ${pl(sum.notes, 'notiță', 'notițe')}, ${pl(sum.projects, 'proiect', 'proiecte')}, ${pl(sum.habits, 'obicei', 'obiceiuri')}, ${pl(sum.designs, 'design', 'designuri')}. Păstrați fișierul într-un loc sigur, ${a}.`,
+          download: { filename: backupFilename(t), mime: 'application/json', data: new TextEncoder().encode(json).buffer as ArrayBuffer },
+        }
       }
 
       case 'resume': {

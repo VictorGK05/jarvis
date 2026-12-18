@@ -19,3 +19,10 @@ describe('inputs', () => {
     expect(fromInputs('', '10:00')).toBeUndefined()
   })
 })
+
+import { pl } from './format'
+describe('plural', () => {
+  it('română', () => {
+    expect([1, 5, 19, 20, 101, 120, 200].map((n) => pl(n, 'task', 'taskuri'))).toEqual(['1 task', '5 taskuri', '19 taskuri', '20 de taskuri', '101 taskuri', '120 de taskuri', '200 de taskuri'])
+  })
+})

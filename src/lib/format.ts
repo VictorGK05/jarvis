@@ -33,3 +33,6 @@ export function fromInputs(date: string, time: string): number | undefined {
   const [hh, mm] = time ? time.split(':').map(Number) : [0, 0]
   return new Date(y!, m! - 1, d!, hh ?? 0, mm ?? 0).getTime()
 }
+
+/** „1 task”, „5 taskuri”, „20 de taskuri” */
+export const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : n % 100 >= 20 || (n >= 100 && n % 100 === 0) ? `de ${many}` : many}`

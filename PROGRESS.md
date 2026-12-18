@@ -24,7 +24,7 @@
   - [x] 5.1 — Setări
   - [x] 5.2 — Căutare globală
   - [x] 5.3 — Dispozitive
-  - [ ] 5.4 — Backup
+  - [x] 5.4 — Backup
   - [ ] 5.5 — Șlefuire
 - [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
 - [ ] Etapa 7 — README final
@@ -159,6 +159,14 @@
 - 257 teste OK; e2e Pixel 7 (detectat „Telefon (Android)”, chip de continuare, comanda deschide proiectul), 0 erori în consolă.
 - Limitare: până la Firebase (Etapa 6) apare doar dispozitivul curent.
 
+## Etapa 5.4 — ce s-a făcut
+- `src/data/logic/backup.ts`: format `jarvis-backup` v1 (toate colecțiile, inclusiv rânduri șterse soft, + setări), parseBackup cu erori în română, mergeRows „ultima modificare câștigă” (aceeași regulă ca la sync-ul din Etapa 6), sumar, nume fișier.
+- `BackupRepo` (exportAll / importAll merge|replace / clearAll) în adaptorul Dexie, în tranzacție; după „șterge tot” proiectele inițiale nu reapar, dispozitivul curent se reînregistrează.
+- Setări → Backup: export JSON, import cu previzualizare (dată + conținut) și alegere Îmbină / Înlocuiește tot, „Șterge toate datele” cu confirmare, ultimul backup („acum 3 zile”).
+- Comandă „fă un backup” → descarcă JSON; briefingul amintește dacă backupul lipsește sau e mai vechi de 14 zile.
+- `pl()` în `src/lib/format.ts` (plural românesc: 1 task / 5 taskuri / 20 de taskuri).
+- 264 teste OK; e2e (backup prin comandă → import în alt browser cu „Înlocuiește tot” → datele apar; fișier invalid → mesaj; ștergere totală → dispozitivul revine), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -169,7 +177,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 5 (restul): 5.4 Backup (export/import JSON), 5.5 Șlefuire.
+1. Etapa 5.5 — Șlefuire: verificare pe toate paginile (mobil + PC), accesibilitate (focus vizibil, etichete), stări goale/încărcare, performanță (bundle principal ~580 kB → împărțire), animații reduse, mici bug-uri găsite pe parcurs.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii

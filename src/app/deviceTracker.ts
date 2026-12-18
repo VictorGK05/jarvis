@@ -50,7 +50,9 @@ export function useDeviceTracker(): void {
     last.current = pathname
     void (async () => {
       try {
-        const id = await ensureDevice(repos)
+        let id = await ensureDevice(repos)
+        // după „Șterge tot” sau import cu înlocuire, rândul dispozitivului poate lipsi → îl recreăm
+        if (!(await repos.devices.get(id))) { registering.delete(repos); id = await ensureDevice(repos) }
         const { module, context } = await contextFor(repos, pathname)
         // contextul concret (notiță/proiect/design) rămâne până deschideți altul
         await repos.devices.update(id, { lastSeenAt: Date.now(), ...(module ? { lastModule: module } : {}), ...(context ? { lastContext: context } : {}) })

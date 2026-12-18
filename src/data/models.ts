@@ -134,6 +134,8 @@ export interface Settings {
   soundsOn: boolean
   briefingHour: number
   lastBriefingDate?: string
+  /** ultimul backup exportat (ms) */
+  lastBackupAt?: number
   /** prețul filamentului (lei/kg) pe material; lipsă = valoarea implicită */
   filamentPrices?: Record<string, number>
   /** proiectele inițiale au fost create */

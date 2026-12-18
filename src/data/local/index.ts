@@ -1,6 +1,7 @@
 import { liveQuery } from 'dexie'
-import { DEFAULT_SETTINGS, type Design3D, type Device, type FocusSession, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
-import type { CompleteResult, FocusRepo, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
+import { DEFAULT_SETTINGS, type BaseEntity, type Design3D, type Device, type FocusSession, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
+import { BACKUP_COLLECTIONS, BACKUP_FORMAT, BACKUP_VERSION, mergeRows, type BackupData, type ImportMode, type ImportStats } from '../logic/backup'
+import type { BackupRepo, CompleteResult, FocusRepo, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
 import { nextOccurrence } from '../logic/tasks'
 import { DexieCollection } from './collection'
 import { JarvisDB } from './db'
@@ -85,8 +86,46 @@ class DexieSettings implements SettingsRepo {
   }
 }
 
+class DexieBackup implements BackupRepo {
+  constructor(private db: JarvisDB, private settings: SettingsRepo, private now: () => number) {}
+  private table(c: (typeof BACKUP_COLLECTIONS)[number]) { return this.db.table<BaseEntity, string>(c) }
+
+  async exportAll(): Promise<BackupData> {
+    const data = {} as BackupData['data']
+    for (const c of BACKUP_COLLECTIONS) data[c] = await this.table(c).toArray()
+    return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: this.now(), settings: await this.settings.get(), data }
+  }
+
+  async importAll(b: BackupData, mode: ImportMode): Promise<ImportStats> {
+    const total: ImportStats = { added: 0, updated: 0, skipped: 0 }
+    const tables = [...BACKUP_COLLECTIONS.map((c) => this.table(c)), this.db.meta]
+    await this.db.transaction('rw', tables, async () => {
+      for (const c of BACKUP_COLLECTIONS) {
+        const t = this.table(c)
+        if (mode === 'replace') await t.clear()
+        const { write, stats } = mergeRows(mode === 'replace' ? [] : await t.toArray(), b.data[c])
+        await t.bulkPut(write)
+        total.added += stats.added; total.updated += stats.updated; total.skipped += stats.skipped
+      }
+      const cur = await this.settings.get()
+      if (b.settings && (mode === 'replace' || (b.settings.updatedAt ?? 0) > cur.updatedAt))
+        await this.db.meta.put({ key: 'settings', value: { ...cur, ...b.settings, seeded: true } })
+    })
+    return total
+  }
+
+  async clearAll(): Promise<void> {
+    await this.db.transaction('rw', [...BACKUP_COLLECTIONS.map((c) => this.table(c)), this.db.meta], async () => {
+      for (const c of BACKUP_COLLECTIONS) await this.table(c).clear()
+      // păstrăm „seeded” ca proiectele inițiale să nu reapară
+      await this.db.meta.put({ key: 'settings', value: { ...DEFAULT_SETTINGS, seeded: true, updatedAt: this.now() } })
+    })
+  }
+}
+
 /** Creează repo-urile locale (Dexie). `now` poate fi înlocuit în teste. */
 export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.now): Repos {
+  const settings = new DexieSettings(db, now)
   return {
     tasks: new DexieTasks(db.tasks, now),
     projects: new DexieCollection<Project>(db.projects, now),
@@ -96,7 +135,8 @@ export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.n
     focus: new DexieFocus(db.focus, now),
     designs: new DexieCollection<Design3D>(db.designs, now),
     devices: new DexieCollection<Device>(db.devices, now),
-    settings: new DexieSettings(db, now),
+    settings,
+    backup: new DexieBackup(db, settings, now),
   }
 }
 

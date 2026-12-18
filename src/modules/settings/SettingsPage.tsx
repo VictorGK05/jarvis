@@ -6,6 +6,7 @@ import { hasSynthesis, speak } from '../../voice/synthesis'
 import { hasRecognition } from '../../voice/recognition'
 import { chime } from '../../lib/beep'
 import { inputCls } from '../../ui/Modal'
+import { BackupSection } from './BackupSection'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -100,6 +101,8 @@ export default function SettingsPage() {
         </div>
         <p className="text-xs text-muted">Folosit la estimările de cost din Design 3D.</p>
       </Section>
+
+      <BackupSection s={s} />
 
       <p className="mt-6 text-center text-xs text-muted">J.A.R.V.I.S. · datele stau doar pe acest dispozitiv (până la sincronizarea din Etapa 6).</p>
     </section>

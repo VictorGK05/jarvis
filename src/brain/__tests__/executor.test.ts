@@ -252,3 +252,16 @@ describe('urmărire dispozitiv', () => {
     expect(await contextFor(repos, '/taskuri')).toEqual({ module: 'tasks' })
   })
 })
+
+describe('executor — backup', () => {
+  it('„fă un backup” descarcă JSON valid și notează data', async () => {
+    const { repos, brain } = await setup()
+    await brain.handle('adaugă task test backup')
+    const r = await brain.handle('fă un backup')
+    expect(r.text).toMatch(/^Backup gata: 1 task, 0 notițe, 3 proiecte/)
+    expect(r.download?.filename).toBe('jarvis-backup-2026-12-14.json')
+    const json = JSON.parse(new TextDecoder().decode(r.download!.data))
+    expect(json.format).toBe('jarvis-backup')
+    expect((await repos.settings.get()).lastBackupAt).toBe(NOW)
+  })
+})

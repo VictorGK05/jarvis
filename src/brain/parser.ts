@@ -239,6 +239,10 @@ export function parse(text: string, ctx: ParseContext): Command {
   if (/^(briefing(ul)?|brief|raport(ul)?( zilei| de azi)?|rezumat(ul)?( zilei)?|ce e nou|ce mai e nou|situatia|update|da-mi briefingul|fa-mi briefingul|(fa|da)(-mi)? (un )?(briefing|rezumat|raport)( zilei)?)$/.test(s))
     return { intent: 'briefing' }
 
+  // ── backup ───────────────────────────────────────────────
+  if (/^((fa|fa-mi|creeaza|salveaza|exporta|da-mi)( un| o)? (backup|copie de siguranta|salvare)( (la|cu|pentru) date(le)?)?|backup( acum)?|exporta( toate)? datele|salveaza( toate)? datele)$/.test(s))
+    return { intent: 'backup' }
+
   // ── continuă de unde am rămas ────────────────────────────
   if (/^(unde (am|ramasesem|am ramas)( ramas)?|continua|continuam|reia|reluam|la ce (lucram|am lucrat|ramasesem)|(hai sa )?continuam( de unde am ramas)?|continua de unde am ramas|de unde am ramas|ce faceam)( de unde am ramas)?$/.test(s))
     return { intent: 'resume' }

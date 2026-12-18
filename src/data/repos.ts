@@ -1,3 +1,4 @@
+import type { BackupData, ImportMode, ImportStats } from './logic/backup'
 import type { BaseEntity, Design3D, Device, EntityPatch, FocusSession, Habit, HabitLog, NewEntity, Note, Project, Settings, Task } from './models'
 
 /**
@@ -50,6 +51,15 @@ export interface FocusRepo extends CollectionRepo<FocusSession> {
 export type DesignsRepo = CollectionRepo<Design3D>
 export type DevicesRepo = CollectionRepo<Device>
 
+export interface BackupRepo {
+  /** tot conținutul (inclusiv rânduri șterse soft) + setările */
+  exportAll(): Promise<BackupData>
+  /** merge = ultima modificare câștigă; replace = șterge tot și pune backupul */
+  importAll(b: BackupData, mode: ImportMode): Promise<ImportStats>
+  /** șterge definitiv toate datele locale */
+  clearAll(): Promise<void>
+}
+
 export interface SettingsRepo {
   get(): Promise<Settings>
   update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<Settings>
@@ -65,5 +75,6 @@ export interface Repos {
   focus: FocusRepo
   designs: DesignsRepo
   devices: DevicesRepo
+  backup: BackupRepo
   settings: SettingsRepo
 }
