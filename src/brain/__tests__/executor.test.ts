@@ -214,3 +214,14 @@ describe('executor — setări', () => {
     expect((await brain.handle('cât durează')).text).toContain(', Vic.')
   })
 })
+
+describe('executor — căutare', () => {
+  it('găsește și deschide pagina de căutare', async () => {
+    const { brain } = await setup()
+    await brain.handle('adaugă task cumpără filament')
+    const r = await brain.handle('caută filament')
+    expect(r.text).toMatch(/^Un rezultat pentru „filament”: „Cumpără filament” \(taskuri\)/)
+    expect(r.navigate).toBe('/cautare?q=filament')
+    expect((await brain.handle('caută zeppelin')).text).toMatch(/Nu am găsit/)
+  })
+})

@@ -41,3 +41,12 @@ describe('comenzi design 3D', () => {
     expect(P('adaugă task cumpără capac').intent).toBe('task.add')
   })
 })
+
+describe('căutare (parser)', () => {
+  it.each([
+    ['caută filament', 'filament'],
+    ['găsește notița despre roblox', 'notița despre roblox'],
+    ['unde am scris despre rază', 'rază'],
+    ['caută după kuma', 'kuma'],
+  ])('%s', (s, q) => expect(P(s)).toEqual({ intent: 'search', query: q }))
+})

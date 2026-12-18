@@ -34,7 +34,7 @@ export const modules: ModuleDef[] = [
   { id: 'weather', path: '/vreme', title: 'Vreme', icon: 'weather', nav: 'more', Component: lazy(() => import('./weather/WeatherPage')) },
   { id: 'design', path: '/design3d', title: 'Design 3D', icon: 'design', nav: 'more', Component: lazy(() => import('./design/DesignsPage')) },
   { id: 'design-detail', path: '/design3d/:id', title: 'Design', icon: 'design', nav: 'hidden', Component: lazy(() => import('./design/DesignDetail')) },
-  { id: 'search', path: '/cautare', title: 'Căutare', icon: 'search', nav: 'more', Component: soon('Căutare', 'Etapa 5') },
+  { id: 'search', path: '/cautare', title: 'Căutare', icon: 'search', nav: 'more', Component: lazy(() => import('./search/SearchPage')) },
   { id: 'devices', path: '/dispozitive', title: 'Dispozitive', icon: 'devices', nav: 'more', Component: soon('Dispozitive', 'Etapa 5') },
   { id: 'settings', path: '/setari', title: 'Setări', icon: 'settings', nav: 'more', Component: lazy(() => import('./settings/SettingsPage')) },
 ]

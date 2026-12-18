@@ -22,7 +22,7 @@
   - [x] 4b.3 — comenzi de modificare + export STL
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire  ← ÎN LUCRU
   - [x] 5.1 — Setări
-  - [ ] 5.2 — Căutare globală
+  - [x] 5.2 — Căutare globală
   - [ ] 5.3 — Dispozitive
   - [ ] 5.4 — Backup
   - [ ] 5.5 — Șlefuire
@@ -143,6 +143,12 @@
 - Bug reparat: `settings.update` e acum în tranzacție Dexie (modificările rapide simultane se suprascriau).
 - 239 teste OK; e2e (modificări salvate după reîncărcare, salut cu numele nou), 0 erori în consolă.
 
+## Etapa 5.2 — ce s-a făcut
+- `src/data/logic/search.ts`: searchAll în taskuri (+subtaskuri, notițe task, proiect), notițe (titlu, conținut, etichete), proiecte, obiceiuri, designuri; fără diacritice, toate cuvintele obligatorii, o greșeală tolerată (Levenshtein), titlul contează dublu, fragment în jurul potrivirii.
+- `src/modules/search/SearchPage.tsx`: căutare live, rezultate grupate pe module cu evidențiere, `?q=` în URL; Ctrl+K / „/” deschide căutarea (Layout).
+- Parser + executor: „caută X”, „găsește X”, „unde am scris despre X” → primele 3 rezultate + deschide pagina.
+- 248 teste OK; e2e (comandă → rezultate grupate, căutare live, Ctrl+K), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -153,7 +159,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 5 (restul): 5.2 Căutare globală (taskuri, notițe, proiecte, obiceiuri, designuri), 5.3 Dispozitive (model Device, ultimul modul/context, „continuă de unde ai rămas”), 5.4 Backup (export/import JSON), 5.5 Șlefuire.
+1. Etapa 5 (restul): 5.3 Dispozitive (model Device, ultimul modul/context, „continuă de unde ai rămas”), 5.4 Backup (export/import JSON), 5.5 Șlefuire.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii

@@ -21,6 +21,7 @@ export type Command =
   | { intent: 'design.material'; material: string }
   | { intent: 'design.info'; topic: 'masa' | 'cost' | 'timp' | 'dimensiuni' | 'filament' | 'material' | 'general' }
   | { intent: 'design.export' }
+  | { intent: 'search'; query: string }
   | { intent: 'undo' }
   | { intent: 'help' }
   | { intent: 'smalltalk'; kind: 'salut' | 'multumesc' | 'cine' | 'ce_faci' | 'gluma' | 'ora' | 'data' }

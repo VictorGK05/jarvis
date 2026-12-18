@@ -2,6 +2,7 @@ import type { Repos } from '../data/repos'
 import type { Task } from '../data/models'
 import { endOfDay, filterTasks, projectProgress, sortTasks, startOfDay } from '../data/logic/tasks'
 import { formatDue } from '../lib/format'
+import { KIND_LABEL, searchAll } from '../data/logic/search'
 import { currentStreak, dateKey, dueToday } from '../data/logic/habits'
 import { formatMinutes, minutesOn, remainingMs } from '../data/logic/focus'
 import { greetingFor, formatDateRo } from '../lib/greeting'
@@ -344,6 +345,17 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
         const nd = (await repos.designs.get(d.id))!
         const miss = res.unknown.length ? ` (${tm.name} nu are ${res.unknown.map((u) => `„${u}”`).join(', ')})` : ''
         return { text: `${res.lines.map(describeLine).join('; ')}.${miss} Acum: ${await designSummary(nd)}.`, navigate: go, changed: true }
+      }
+
+      case 'search': {
+        const [tasks, notes, projects, habits, designs] = await Promise.all([
+          repos.tasks.list(), repos.notes.list(), repos.projects.list(), repos.habits.list(), repos.designs.list(),
+        ])
+        const res = searchAll({ tasks, notes, projects, habits, designs }, cmd.query)
+        const path = `/cautare?q=${encodeURIComponent(cmd.query)}`
+        if (!res.length) return { text: `Nu am găsit nimic despre „${cmd.query}”, ${a}.`, navigate: path }
+        const top = res.slice(0, 3).map((r) => `„${r.title}” (${KIND_LABEL[r.kind].toLowerCase()})`).join(', ')
+        return { text: `${res.length === 1 ? 'Un rezultat' : `${res.length} rezultate`} pentru „${cmd.query}”: ${top}${res.length > 3 ? '…' : '.'}`, navigate: path }
       }
 
       case 'smalltalk': {
