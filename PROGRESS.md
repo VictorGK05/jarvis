@@ -226,6 +226,9 @@
 - Setări → Mod AI: alegerea „Tot” / „Doar ce nu înțeleg”.
 - 304 teste OK; e2e: „pune-mi te rog pe lista sa iau filament maine pe la 5” → prin Gemini simulat → task „Cumpără filament” mâine 17:00, cu insigna AI.
 
+## Mod AI — test real
+- Vic a testat cu o cheie Gemini reală (format `AQ.…`) și modelul `gemini-4-hydrogen`: conexiunea merge, răspunsul vine în română.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -236,7 +239,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Toate etapele planificate sunt gata. Vic poate testa modul AI cu o cheie Gemini gratuită (Setări → Mod AI).
+1. Toate etapele planificate sunt gata. Modul AI e testat real (Gemini, `gemini-4-hydrogen`).
 2. Opțional mai târziu: bundle principal ~615 kB (205 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 3. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
