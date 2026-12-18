@@ -30,8 +30,8 @@
   - [x] 6.1 — adaptor cloud + Firestore simulat + migrare + reguli (fără UI)
   - [x] 6.2 — SDK Firebase, config VITE_FIREBASE_*, login Google în Setări, comutare local/cloud
   - [x] 6.3 — configurația reală de la Vic + test pe site
-- [ ] Etapa 7 — README final  ← URMEAZĂ
-- [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
+- [x] Etapa 7 — README final
+- [ ] Etapa 8 (opțională) ← URMEAZĂ dacă Vic vrea — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
 ## Etapa 1 — ce s-a făcut
 - Vite 8 + React 19 + TypeScript strict + Tailwind 4 + Framer Motion + vite-plugin-pwa + Vitest.
@@ -200,6 +200,10 @@
 - Verificat prin API: domeniul e autorizat, providerul Google e activ, Firestore răspunde (refuză accesul fără login).
 - Confirmat de Vic pe site: conectare Google pe telefon + PC și sync între ele merg.
 
+## Etapa 7 — ce s-a făcut
+- `README.md` complet (română): module, instalare PWA (Android/iPhone/PC), comenzi text/voce (toate exemplele verificate prin parser), date + sync + backup, dezvoltare locală, Firebase (`.env.example`), deploy, structura, tehnologii.
+- Versiunea 1.0.0.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -210,7 +214,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 7 — README final (ce face aplicația, instalare ca PWA pe telefon/PC, comenzi vocale, sincronizare Firebase, dezvoltare locală, `.env.example`, structura proiectului).
+1. Etapa 8 (opțională) — Mod AI, vezi `docs/PLAN.md` §7.
 2. Opțional mai târziu: bundle principal ~615 kB (205 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 3. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
