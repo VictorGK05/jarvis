@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { modules } from '../modules/registry'
 import { Icon } from '../ui/Icon'
 import { JarvisProvider } from './jarvisState'
@@ -14,13 +14,16 @@ const more = modules.filter((m) => m.nav === 'more')
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <JarvisProvider>
-      <BrainProvider>
-        <FocusProvider>
-          <Shell>{children}</Shell>
-        </FocusProvider>
-      </BrainProvider>
-    </JarvisProvider>
+    // animațiile respectă „reduce motion” din sistem
+    <MotionConfig reducedMotion="user">
+      <JarvisProvider>
+        <BrainProvider>
+          <FocusProvider>
+            <Shell>{children}</Shell>
+          </FocusProvider>
+        </BrainProvider>
+      </JarvisProvider>
+    </MotionConfig>
   )
 }
 
@@ -28,6 +31,12 @@ function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
   useDeviceTracker()
+  // titlul tabului după modulul curent
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const m = modules.find((x) => x.path === pathname) ?? modules.find((x) => x.path.includes(':') && pathname.startsWith(x.path.split(':')[0]!))
+    document.title = m && m.id !== 'home' ? `${m.title} · J.A.R.V.I.S.` : 'J.A.R.V.I.S.'
+  }, [pathname])
   // Ctrl+K / Cmd+K sau „/” (când nu scrieți într-un câmp) → căutare
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,7 +61,7 @@ function Shell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <p className="mt-auto px-2 text-xs text-muted">Sisteme online · v0.1</p>
+        <p className="mt-auto px-2 text-xs text-muted">Sisteme online · v{__APP_VERSION__}</p>
       </aside>
 
       <main className="min-w-0 flex-1 pb-28 md:pb-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>{children}</main>
@@ -87,8 +96,8 @@ function FocusPill() {
   if (!active || pathname === '/focus') return null
   return (
     <Link to="/focus" aria-label="Sesiune de focus în desfășurare"
-      className="fixed right-3 z-30 flex items-center gap-2 rounded-full border border-gold/60 bg-bg/90 px-3 py-1.5 font-hud text-sm text-gold backdrop-blur md:top-4 md:right-6"
-      style={{ top: 'calc(0.75rem + env(safe-area-inset-top))', boxShadow: '0 0 12px rgba(255,182,39,0.35)' }}>
+      className="fixed right-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full border border-gold/60 bg-bg/90 px-3 py-1.5 font-hud text-sm text-gold backdrop-blur md:top-4 md:right-6 md:bottom-auto"
+      style={{ boxShadow: '0 0 12px rgba(255,182,39,0.35)' }}>
       <span className="h-2 w-2 animate-pulse rounded-full bg-gold" />
       <span className="tabular-nums">{formatClock(remaining)}</span>
       <span className="max-w-28 truncate text-xs text-muted">{active.label}</span>

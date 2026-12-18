@@ -20,13 +20,13 @@
   - [x] 4b.1 — date + șabloane + materiale + estimări + pagini (fără 3D)
   - [x] 4b.2 — vizualizare 3D (three.js, încărcat leneș)
   - [x] 4b.3 — comenzi de modificare + export STL
-- [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire  ← ÎN LUCRU
+- [x] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
   - [x] 5.1 — Setări
   - [x] 5.2 — Căutare globală
   - [x] 5.3 — Dispozitive
   - [x] 5.4 — Backup
-  - [ ] 5.5 — Șlefuire
-- [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)
+  - [x] 5.5 — Șlefuire
+- [ ] Etapa 6 — Firebase (auth + Firestore + migrare + sync)  ← URMEAZĂ
 - [ ] Etapa 7 — README final
 - [ ] Etapa 8 (opțională) — Mod AI cu cheie gratuită (vezi `docs/PLAN.md` §7)
 
@@ -167,6 +167,12 @@
 - `pl()` în `src/lib/format.ts` (plural românesc: 1 task / 5 taskuri / 20 de taskuri).
 - 264 teste OK; e2e (backup prin comandă → import în alt browser cu „Înlocuiește tot” → datele apar; fișier invalid → mesaj; ștergere totală → dispozitivul revine), 0 erori în consolă.
 
+## Etapa 5.5 — ce s-a făcut
+- Verificare automată pe toate cele 11 pagini, mobil 360 px + PC 1366 px, cu date reale: 0 depășiri pe orizontală, 0 erori în consolă, toate butoanele/câmpurile au nume accesibil.
+- Bug reparat: pastila de focus acoperea butoanele din dreapta-sus pe mobil → mutată deasupra barei de jos (pe PC rămâne sus).
+- `MotionConfig reducedMotion="user"` (animațiile respectă setarea sistemului); titlul tabului după modul („Focus · J.A.R.V.I.S.”); versiunea din package.json (0.5.0) în sidebar; căutarea evidențiază doar cuvinte de ≥ 2 litere.
+- 264 teste OK.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -177,7 +183,8 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 5.5 — Șlefuire: verificare pe toate paginile (mobil + PC), accesibilitate (focus vizibil, etichete), stări goale/încărcare, performanță (bundle principal ~580 kB → împărțire), animații reduse, mici bug-uri găsite pe parcurs.
+1. Etapa 6 — Firebase (plan gratuit Spark). Vic trebuie întâi să: creeze un proiect Firebase, activeze Authentication (Google) + Firestore, adauge `victorgk05.github.io` la domeniile autorizate și să dea configurația web (apiKey etc. — e publică, poate sta în repo). Apoi: adaptor `src/data/firebase/` care implementează aceleași interfețe (Repos), login Google în Setări, migrare date locale → Firestore (refolosește `mergeRows` din backup), sync live (onSnapshot), reguli Firestore pe uid.
+2. Opțional mai târziu: bundle principal ~580 kB (194 kB gzip) — se poate împărți (framer-motion, dexie) dacă pornirea pare lentă pe telefon.
 2. Idei pt. Design 3D mai târziu: găuri de șurub (cere scădere booleană), colțuri rotunjite, text în relief, 3MF.
 
 ## Decizii

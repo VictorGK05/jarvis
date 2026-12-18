@@ -46,7 +46,8 @@ export default function SearchPage() {
   }, [q, setParams])
 
   const results = useMemo(() => searchAll({ tasks, notes, projects, habits, designs }, q), [tasks, notes, projects, habits, designs, q])
-  const words = normalize(q).split(/\s+/).filter(Boolean)
+  // evidențiem doar cuvinte de cel puțin 2 litere (o literă ar colora tot)
+  const words = normalize(q).split(/\s+/).filter((w) => w.length >= 2)
   const groups = ORDER.map((k) => [k, results.filter((r) => r.kind === k)] as const).filter(([, l]) => l.length)
 
   return (
