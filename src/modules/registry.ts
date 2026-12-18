@@ -29,7 +29,7 @@ export const modules: ModuleDef[] = [
   { id: 'note', path: '/notite/:id', title: 'Notiță', icon: 'notes', nav: 'hidden', Component: lazy(() => import('./notes/NoteEditor')) },
   { id: 'projects', path: '/proiecte', title: 'Proiecte', icon: 'projects', nav: 'more', Component: lazy(() => import('./projects/ProjectsPage')) },
   { id: 'project', path: '/proiecte/:id', title: 'Proiect', icon: 'projects', nav: 'hidden', Component: lazy(() => import('./projects/ProjectDetail')) },
-  { id: 'habits', path: '/obiceiuri', title: 'Obiceiuri', icon: 'habits', nav: 'more', Component: soon('Obiceiuri', 'Etapa 4') },
+  { id: 'habits', path: '/obiceiuri', title: 'Obiceiuri', icon: 'habits', nav: 'more', Component: lazy(() => import('./habits/HabitsPage')) },
   { id: 'focus', path: '/focus', title: 'Focus', icon: 'focus', nav: 'more', Component: soon('Focus', 'Etapa 4') },
   { id: 'weather', path: '/vreme', title: 'Vreme', icon: 'weather', nav: 'more', Component: lazy(() => import('./weather/WeatherPage')) },
   { id: 'design', path: '/design3d', title: 'Design 3D', icon: 'design', nav: 'more', Component: soon('Design 3D', 'Etapa 4b') },

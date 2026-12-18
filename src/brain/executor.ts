@@ -2,6 +2,7 @@ import type { Repos } from '../data/repos'
 import type { Task } from '../data/models'
 import { endOfDay, filterTasks, projectProgress, sortTasks, startOfDay } from '../data/logic/tasks'
 import { formatDue } from '../lib/format'
+import { currentStreak, dateKey, dueToday } from '../data/logic/habits'
 import { greetingFor, formatDateRo } from '../lib/greeting'
 import { bestMatch } from './match'
 import { EXAMPLES, parse } from './parser'
@@ -64,6 +65,19 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
     return bestMatch(query, pool, (t) => t.title)
   }
 
+  async function checkHabit(habitId: string, a: string, t: number): Promise<Reply> {
+    const habit = (await repos.habits.get(habitId))!
+    const day = dateKey(t)
+    const { log, created } = await repos.habitLogs.check(habitId, day)
+    if (!created) return { text: `„${habit.name}” era deja bifat azi, ${a}.` }
+    push(`bifarea obiceiului „${habit.name}”`, () => repos.habitLogs.remove(log.id))
+    const logs = await repos.habitLogs.list()
+    const streak = currentStreak(habit, logs, t)
+    const left = dueToday(await repos.habits.list(), t).filter((h) => !logs.some((l) => l.habitId === h.id && l.date === day))
+    const rest = left.length ? ` Mai rămân azi: ${left.map((h) => h.name).join(', ')}.` : ' Toate obiceiurile de azi sunt bifate.'
+    return { text: pick(R.habitDone(habit.name, streak, a), rng) + rest, changed: true }
+  }
+
   async function execute(cmd: Command): Promise<Reply> {
     const a = await addressee()
     const t = now()
@@ -102,7 +116,12 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
       case 'task.complete': {
         const m = await findTask(cmd.query)
         if (m.ambiguous) return { text: `Care dintre ele, ${a}? ${m.ambiguous.map((x) => `„${x.title}”`).join(', ')}.` }
-        if (!m.item) return { text: `${pick(R.notFound(cmd.query, a), rng)} Obiceiurile vin în Etapa 4.` }
+        if (!m.item) {
+          // „am făcut sport” → poate e un obicei
+          const h = bestMatch(cmd.query, (await repos.habits.list()).filter((x) => !x.archived), (x) => x.name)
+          if (h.item) return checkHabit(h.item.id, a, t)
+          return { text: pick(R.notFound(cmd.query, a), rng) }
+        }
         const res = await repos.tasks.complete(m.item.id)
         push(`bifarea „${m.item.title}”`, async () => {
           await repos.tasks.uncomplete(m.item!.id)
@@ -190,7 +209,14 @@ export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: R
           return { text: `Nu pot lua prognoza acum, ${a}. Verificați conexiunea la internet.` }
         }
       }
-      case 'habit.check': return { text: pick(R.comingSoon('obiceiuri', 'Etapa 4'), rng) }
+      case 'habit.check': {
+        const habits = (await repos.habits.list()).filter((x) => !x.archived)
+        if (!habits.length) return { text: `Nu aveți niciun obicei definit, ${a}. Le puteți crea în pagina Obiceiuri.`, navigate: '/obiceiuri' }
+        const m = bestMatch(cmd.query, habits, (x) => x.name)
+        if (m.ambiguous) return { text: `Care obicei, ${a}? ${m.ambiguous.map((x) => `„${x.name}”`).join(', ')}.` }
+        if (!m.item) return { text: `Nu găsesc obiceiul „${cmd.query}”. Am: ${habits.map((x) => x.name).join(', ')}.` }
+        return checkHabit(m.item.id, a, t)
+      }
       case 'focus.start':
       case 'focus.stop': return { text: pick(R.comingSoon('focus', 'Etapa 4'), rng) }
       case 'briefing': return { text: pick(R.comingSoon('briefing', 'Etapa 4'), rng) }

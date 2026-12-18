@@ -106,3 +106,21 @@ describe('executor — vreme', () => {
     expect((await off.handle('cum e vremea')).text).toMatch(/internet/)
   })
 })
+
+describe('executor — obiceiuri', () => {
+  it('bifează obiceiul, serie, deja bifat, anulează, „am făcut sport”', async () => {
+    const { repos, brain } = await setup()
+    expect((await brain.handle('bifează obiceiul sport')).text).toMatch(/niciun obicei/)
+    const sport = await repos.habits.create({ name: 'Sport', icon: '💪', color: '#00e5ff', targetDays: [0, 1, 2, 3, 4, 5, 6], archived: false })
+    await repos.habits.create({ name: 'Citit', icon: '📚', color: '#ffb627', targetDays: [0, 1, 2, 3, 4, 5, 6], archived: false })
+    await repos.habitLogs.check(sport.id, '2026-12-13')
+    const r = await brain.handle('bifează obiceiul sport')
+    expect(r.text).toContain('Serie: 2 zile')
+    expect(r.text).toContain('Mai rămân azi: Citit')
+    expect((await brain.handle('bifeaza obiceiul sport')).text).toMatch(/deja bifat/)
+    await brain.handle('anulează')
+    expect((await repos.habitLogs.list()).filter((l) => l.date === '2026-12-14')).toHaveLength(0)
+    expect((await brain.handle('am făcut sport')).text).toContain('Sport')
+    expect((await brain.handle('am terminat cu citit')).text).toContain('Toate obiceiurile de azi')
+  })
+})

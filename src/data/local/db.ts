@@ -1,11 +1,13 @@
 import Dexie, { type DexieOptions, type Table } from 'dexie'
-import type { Note, Project, Settings, Task } from '../models'
+import type { Habit, HabitLog, Note, Project, Settings, Task } from '../models'
 
 /** Baza de date locală (IndexedDB). Schimbările de schemă = versiune nouă aici. */
 export class JarvisDB extends Dexie {
   tasks!: Table<Task, string>
   projects!: Table<Project, string>
   notes!: Table<Note, string>
+  habits!: Table<Habit, string>
+  habitLogs!: Table<HabitLog, string>
   meta!: Table<{ key: string; value: Settings }, string>
 
   constructor(name = 'jarvis', options?: DexieOptions) {
@@ -15,6 +17,10 @@ export class JarvisDB extends Dexie {
       projects: 'id, updatedAt',
       notes: 'id, updatedAt, projectId, pinned',
       meta: 'key',
+    })
+    this.version(2).stores({
+      habits: 'id, updatedAt',
+      habitLogs: 'id, updatedAt, habitId, date',
     })
   }
 }

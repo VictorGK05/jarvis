@@ -13,7 +13,7 @@
   - [x] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)
 - [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme  ← ÎN LUCRU
   - [x] 4.1 — Vreme
-  - [ ] 4.2 — Obiceiuri
+  - [x] 4.2 — Obiceiuri
   - [ ] 4.3 — Focus
   - [ ] 4.4 — Briefing
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
@@ -85,6 +85,13 @@
 - `src/modules/weather/WeatherPage.tsx`: acum (temp, resimțit, vânt, umiditate, răsărit/apus, sfaturi), următoarele 12 ore, 7 zile cu bară min–max.
 - 147 teste OK; e2e cu răspuns simulat (pagina + „va ploua mâine?”), 0 erori în consolă.
 
+## Etapa 4.2 — ce s-a făcut
+- Model `Habit` (nume, emoji, culoare, zile-țintă, arhivat) + `HabitLog` (habitId, date YYYY-MM-DD, ștergere soft); Dexie v2; `HabitsRepo`, `HabitLogsRepo` (check idempotent / uncheck).
+- `src/data/logic/habits.ts`: dateKey, serie curentă (azi nebifat nu rupe seria, zilele ne-țintă se sar), record, procent 30 zile, heatmap, obiceiurile de azi.
+- Executor: `habit.check` real (serie + ce mai rămâne azi, anulează); „am făcut sport” / „am terminat cu citit” → obicei dacă nu e task.
+- `src/modules/habits/`: HabitsPage (bifare rapidă, progres azi, serie 🔥, heatmap 16 săpt., record, %, arhivate), HabitEditor (emoji, culoare, zile).
+- 155 teste OK; e2e (creare, bifare din UI și prin comandă), 0 erori în consolă.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -95,7 +102,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. Etapa 4 (restul): 4.2 Obiceiuri (model Habit + HabitLog, repo, bifare, streak, heatmap, intent habit.check), 4.3 Focus (pomodoro legat de task, FocusSession, statistici săptămânale, intent focus.start/stop), 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
+1. Etapa 4 (restul): 4.3 Focus (pomodoro legat de task, FocusSession, statistici săptămânale, intent focus.start/stop), 4.4 Briefing (la prima deschidere din zi, buton „Citește-mi”). NB: „4b” din plan = Design 3D; sub-etapele 4 se numesc 4.1–4.4.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).

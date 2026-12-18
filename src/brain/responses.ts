@@ -36,6 +36,10 @@ export const R = {
     `Notiță salvată: „${title}”. Memoria mea e mai bună decât a mea.`,
     `Scris și pus deoparte: „${title}”.`,
   ],
+  habitDone: (name: string, streak: number, a: string) => {
+    const s = streak === 1 ? 'Prima zi din serie.' : `Serie: ${streak} zile.`
+    return [`Bifat „${name}”. ${s}`, `„${name}” — făcut, ${a}. ${s}`, `Excelent. ${s} Nu stricăm seria acum.`]
+  },
   undo: (label: string) => [`Am anulat: ${label}.`, `Ca și cum nu s-ar fi întâmplat: ${label}.`, `Gata, am dat înapoi: ${label}.`],
   nothingToUndo: (a: string) => [`Nu am nimic de anulat, ${a}.`, 'Istoricul e curat. Nimic de anulat.'],
   emptyDay: (day: string, a: string) => [

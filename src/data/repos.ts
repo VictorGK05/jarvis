@@ -1,4 +1,4 @@
-import type { BaseEntity, EntityPatch, NewEntity, Note, Project, Settings, Task } from './models'
+import type { BaseEntity, EntityPatch, Habit, HabitLog, NewEntity, Note, Project, Settings, Task } from './models'
 
 /**
  * INTERFEȚELE stratului de date. Componentele folosesc DOAR acestea (prin useRepos()).
@@ -29,6 +29,15 @@ export interface TasksRepo extends CollectionRepo<Task> {
 export type ProjectsRepo = CollectionRepo<Project>
 export type NotesRepo = CollectionRepo<Note>
 
+export type HabitsRepo = CollectionRepo<Habit>
+
+export interface HabitLogsRepo extends CollectionRepo<HabitLog> {
+  /** bifează obiceiul în ziua dată; `created` = false dacă era deja bifat */
+  check(habitId: string, date: string): Promise<{ log: HabitLog; created: boolean }>
+  /** debifează (ștergere soft a bifării din ziua dată) */
+  uncheck(habitId: string, date: string): Promise<void>
+}
+
 export interface SettingsRepo {
   get(): Promise<Settings>
   update(patch: Partial<Omit<Settings, 'updatedAt'>>): Promise<Settings>
@@ -39,5 +48,7 @@ export interface Repos {
   tasks: TasksRepo
   projects: ProjectsRepo
   notes: NotesRepo
+  habits: HabitsRepo
+  habitLogs: HabitLogsRepo
   settings: SettingsRepo
 }

@@ -56,6 +56,23 @@ export interface Note extends BaseEntity {
   projectId?: string
 }
 
+export interface Habit extends BaseEntity {
+  name: string
+  /** emoji */
+  icon: string
+  color: string
+  /** zilele săptămânii în care se face (0 = duminică … 6 = sâmbătă) */
+  targetDays: number[]
+  archived: boolean
+}
+
+/** O bifare a unui obicei într-o zi. */
+export interface HabitLog extends BaseEntity {
+  habitId: string
+  /** YYYY-MM-DD (ora locală) */
+  date: string
+}
+
 export interface Settings {
   displayName: string
   addressAs: 'domnule' | 'Vic'

@@ -1,6 +1,6 @@
 import { liveQuery } from 'dexie'
-import { DEFAULT_SETTINGS, type Note, type Project, type Settings, type Task } from '../models'
-import type { CompleteResult, Repos, SettingsRepo, TasksRepo } from '../repos'
+import { DEFAULT_SETTINGS, type Habit, type HabitLog, type Note, type Project, type Settings, type Task } from '../models'
+import type { CompleteResult, HabitLogsRepo, Repos, SettingsRepo, TasksRepo } from '../repos'
 import { nextOccurrence } from '../logic/tasks'
 import { DexieCollection } from './collection'
 import { JarvisDB } from './db'
@@ -28,6 +28,23 @@ class DexieTasks extends DexieCollection<Task> implements TasksRepo {
   }
 }
 
+class DexieHabitLogs extends DexieCollection<HabitLog> implements HabitLogsRepo {
+  private async find(habitId: string, date: string) {
+    return (await this.table.where('habitId').equals(habitId).toArray()).filter((l) => l.date === date)
+  }
+  async check(habitId: string, date: string) {
+    const rows = await this.find(habitId, date)
+    const alive = rows.find((l) => !l.deletedAt)
+    if (alive) return { log: alive, created: false }
+    const dead = rows[0]
+    if (dead) { await this.restore(dead.id); return { log: (await this.get(dead.id))!, created: true } }
+    return { log: await this.create({ habitId, date }), created: true }
+  }
+  async uncheck(habitId: string, date: string) {
+    for (const l of await this.find(habitId, date)) if (!l.deletedAt) await this.remove(l.id)
+  }
+}
+
 class DexieSettings implements SettingsRepo {
   constructor(private db: JarvisDB, private now: () => number) {}
   async get(): Promise<Settings> {
@@ -51,6 +68,8 @@ export function createLocalRepos(db = new JarvisDB(), now: () => number = Date.n
     tasks: new DexieTasks(db.tasks, now),
     projects: new DexieCollection<Project>(db.projects, now),
     notes: new DexieCollection<Note>(db.notes, now),
+    habits: new DexieCollection<Habit>(db.habits, now),
+    habitLogs: new DexieHabitLogs(db.habitLogs, now),
     settings: new DexieSettings(db, now),
   }
 }
