@@ -1,0 +1,218 @@
+import type { Repos } from '../data/repos'
+import type { Task } from '../data/models'
+import { endOfDay, filterTasks, projectProgress, sortTasks, startOfDay } from '../data/logic/tasks'
+import { formatDue } from '../lib/format'
+import { greetingFor, formatDateRo } from '../lib/greeting'
+import { bestMatch } from './match'
+import { EXAMPLES, parse } from './parser'
+import { pick, R, type Rng } from './responses'
+import type { Command, ModuleTarget } from './types'
+
+/** Răspunsul lui Jarvis la o comandă. */
+export interface Reply {
+  text: string
+  /** rută de deschis (ex. „/notite”) */
+  navigate?: string
+  suggestions?: string[]
+  /** comanda a modificat date (pt. animații/sunete) */
+  changed?: boolean
+}
+
+interface UndoEntry { label: string; run: () => Promise<void> }
+
+const PATHS: Record<ModuleTarget, string> = {
+  home: '/', tasks: '/taskuri', notes: '/notite', projects: '/proiecte', habits: '/obiceiuri', focus: '/focus',
+  weather: '/vreme', design: '/design3d', search: '/cautare', devices: '/dispozitive', settings: '/setari',
+}
+
+const when = (dueAt: number | undefined, hasTime: boolean, now: number) =>
+  dueAt === undefined ? '' : ` pentru ${formatDue(dueAt, hasTime, now)}`
+
+/** Primele cuvinte ale unei notițe dictate → titlu. */
+export function noteTitle(text: string): string {
+  const first = text.split(/[:\n.]/)[0]!.trim()
+  const words = first.split(/\s+/)
+  return words.length > 7 ? `${words.slice(0, 7).join(' ')}…` : first
+}
+
+function listTitles(tasks: Task[], now: number): string {
+  const shown = tasks.slice(0, 5).map((t) => (t.dueAt !== undefined && t.hasTime ? `${t.title} (${formatDue(t.dueAt, true, now).split(' ').at(-1)})` : t.title))
+  const more = tasks.length > 5 ? ` și încă ${tasks.length - 5}` : ''
+  return shown.join('; ') + more
+}
+
+/**
+ * Executorul: Command → acțiune prin stratul de date (Repos). Ține și stiva pentru „anulează”.
+ * Nu știe nimic de UI; întoarce text + eventual o rută.
+ */
+export function createExecutor(repos: Repos, opts: { now?: () => number; rng?: Rng } = {}) {
+  const now = opts.now ?? Date.now
+  const rng = opts.rng ?? Math.random
+  const undoStack: UndoEntry[] = []
+  const push = (label: string, run: () => Promise<void>) => { undoStack.push({ label, run }); if (undoStack.length > 20) undoStack.shift() }
+
+  async function addressee(): Promise<string> {
+    const s = await repos.settings.get()
+    return s.addressAs === 'Vic' ? s.displayName : 'domnule'
+  }
+
+  async function findTask(query: string, includeDone = false) {
+    const all = await repos.tasks.list()
+    const pool = includeDone ? all : all.filter((t) => !t.done)
+    return bestMatch(query, pool, (t) => t.title)
+  }
+
+  async function execute(cmd: Command): Promise<Reply> {
+    const a = await addressee()
+    const t = now()
+
+    switch (cmd.intent) {
+      case 'task.add': {
+        let projectId: string | undefined
+        let note = ''
+        if (cmd.project) {
+          const m = bestMatch(cmd.project, await repos.projects.list(), (p) => p.name)
+          if (m.item) projectId = m.item.id
+          else note = ` (nu am găsit proiectul „${cmd.project}”)`
+        }
+        const task = await repos.tasks.create({
+          title: cmd.title, notes: '', priority: cmd.priority ?? 2, dueAt: cmd.dueAt, hasTime: cmd.hasTime,
+          projectId, subtasks: [], done: false,
+        })
+        push(`taskul „${task.title}”`, () => repos.tasks.remove(task.id))
+        return { text: pick(R.taskAdded(task.title, when(cmd.dueAt, cmd.hasTime, t), a), rng) + note, changed: true }
+      }
+
+      case 'project.addTask': {
+        const m = bestMatch(cmd.project, await repos.projects.list(), (p) => p.name)
+        if (!m.item) {
+          const names = (await repos.projects.list()).map((p) => p.name).join(', ')
+          return { text: `Nu găsesc proiectul „${cmd.project}”, ${a}. Am: ${names}.` }
+        }
+        if (!cmd.title) return { text: `Ce să adaug la ${m.item.name}, ${a}?` }
+        const task = await repos.tasks.create({
+          title: cmd.title, notes: '', priority: 2, dueAt: cmd.dueAt, hasTime: cmd.hasTime, projectId: m.item.id, subtasks: [], done: false,
+        })
+        push(`taskul „${task.title}”`, () => repos.tasks.remove(task.id))
+        return { text: `${pick(R.taskAdded(task.title, when(cmd.dueAt, cmd.hasTime, t), a), rng)} Proiect: ${m.item.name}.`, changed: true }
+      }
+
+      case 'task.complete': {
+        const m = await findTask(cmd.query)
+        if (m.ambiguous) return { text: `Care dintre ele, ${a}? ${m.ambiguous.map((x) => `„${x.title}”`).join(', ')}.` }
+        if (!m.item) return { text: `${pick(R.notFound(cmd.query, a), rng)} Obiceiurile vin în Etapa 4.` }
+        const res = await repos.tasks.complete(m.item.id)
+        push(`bifarea „${m.item.title}”`, async () => {
+          await repos.tasks.uncomplete(m.item!.id)
+          if (res.next) await repos.tasks.remove(res.next.id)
+        })
+        const next = res.next?.dueAt !== undefined ? ` Următoarea dată: ${formatDue(res.next.dueAt, res.next.hasTime, t)}.` : ''
+        return { text: pick(R.taskDone(m.item.title, a), rng) + next, changed: true }
+      }
+
+      case 'task.delete': {
+        const m = await findTask(cmd.query, true)
+        if (m.ambiguous) return { text: `Pe care îl șterg, ${a}? ${m.ambiguous.map((x) => `„${x.title}”`).join(', ')}.` }
+        if (!m.item) return { text: pick(R.notFound(cmd.query, a), rng) }
+        await repos.tasks.remove(m.item.id)
+        push(`ștergerea „${m.item.title}”`, () => repos.tasks.restore(m.item!.id))
+        return { text: pick(R.taskDeleted(m.item.title), rng), changed: true }
+      }
+
+      case 'task.list': {
+        const all = await repos.tasks.list()
+        let list: Task[]
+        let label: string
+        if (cmd.range === 'toate') { list = sortTasks(filterTasks(all, 'toate', t)); label = 'în total' }
+        else if (cmd.range === 'saptamana') {
+          const end = endOfDay(t + 6 * 86400000)
+          list = sortTasks(all.filter((x) => !x.done && x.dueAt !== undefined && x.dueAt <= end)); label = 'săptămâna asta'
+        } else {
+          const offset = cmd.range === 'maine' ? 1 : cmd.day ?? 0
+          const day = t + offset * 86400000
+          list = offset === 0
+            ? sortTasks(filterTasks(all, 'azi', t))
+            : sortTasks(all.filter((x) => !x.done && x.dueAt !== undefined && x.dueAt >= startOfDay(day) && x.dueAt <= endOfDay(day)))
+          label = offset === 0 ? 'azi' : offset === 1 ? 'mâine' : formatDateRo(new Date(day)).split(',')[0]!
+          if (offset > 1) label = `${label}`
+        }
+        if (!list.length) return { text: pick(R.emptyDay(label === 'în total' ? 'pe listă' : label, a), rng) }
+        const n = list.length
+        return { text: `${n === 1 ? 'Aveți un task' : `Aveți ${n} taskuri`} ${label}: ${listTitles(list, t)}.` }
+      }
+
+      case 'note.add': {
+        let projectId: string | undefined
+        if (cmd.project) projectId = bestMatch(cmd.project, await repos.projects.list(), (p) => p.name).item?.id
+        const title = noteTitle(cmd.text)
+        const note = await repos.notes.create({ title, body: cmd.text, tags: [], pinned: false, projectId })
+        push(`notița „${title}”`, () => repos.notes.remove(note.id))
+        return { text: pick(R.noteAdded(title), rng), changed: true }
+      }
+
+      case 'project.create': {
+        const p = await repos.projects.create({ name: cmd.name, color: '#00e5ff', status: 'activ', description: '' })
+        push(`proiectul „${p.name}”`, () => repos.projects.remove(p.id))
+        return { text: `Proiectul „${p.name}” e creat, ${a}. Să-i dăm de lucru.`, navigate: `/proiecte/${p.id}`, changed: true }
+      }
+
+      case 'project.status': {
+        const m = bestMatch(cmd.project, await repos.projects.list(), (p) => p.name)
+        if (!m.item) return { text: `Nu găsesc proiectul „${cmd.project}”, ${a}.` }
+        const tasks = await repos.tasks.list()
+        const open = sortTasks(tasks.filter((x) => x.projectId === m.item!.id && !x.done))
+        const pr = projectProgress(tasks, m.item.id)
+        if (!open.length) return { text: `La ${m.item.name} nu mai aveți nimic de făcut. Progres ${pr.percent}%.`, navigate: `/proiecte/${m.item.id}` }
+        return { text: `La ${m.item.name} mai aveți ${open.length}: ${listTitles(open, t)}. Progres ${pr.percent}%.`, navigate: `/proiecte/${m.item.id}` }
+      }
+
+      case 'nav.open':
+        return { text: pick(['Imediat.', 'Deschid.', 'Desigur.', `Pe ecran, ${a}.`], rng), navigate: PATHS[cmd.module] }
+
+      case 'undo': {
+        const e = undoStack.pop()
+        if (!e) return { text: pick(R.nothingToUndo(a), rng) }
+        await e.run()
+        return { text: pick(R.undo(e.label), rng), changed: true }
+      }
+
+      case 'weather': return { text: pick(R.comingSoon('vreme', 'Etapa 4'), rng) }
+      case 'habit.check': return { text: pick(R.comingSoon('obiceiuri', 'Etapa 4'), rng) }
+      case 'focus.start':
+      case 'focus.stop': return { text: pick(R.comingSoon('focus', 'Etapa 4'), rng) }
+      case 'briefing': return { text: pick(R.comingSoon('briefing', 'Etapa 4'), rng) }
+      case 'design.new': return { text: pick(R.comingSoon('design 3D', 'Etapa 4b'), rng) }
+
+      case 'smalltalk': {
+        const d = new Date(t)
+        switch (cmd.kind) {
+          case 'salut': return { text: pick(R.greeting(greetingFor(d), a), rng) }
+          case 'multumesc': return { text: pick(R.thanks(a), rng) }
+          case 'cine': return { text: pick(R.who(), rng) }
+          case 'ce_faci': return { text: pick(R.howAreYou(), rng) }
+          case 'gluma': return { text: pick(R.jokes(), rng) }
+          case 'ora': return { text: `Este ora ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}, ${a}.` }
+          case 'data': return { text: `Astăzi e ${formatDateRo(d)}.` }
+        }
+        break
+      }
+
+      case 'help':
+        return { text: `Iată câteva lucruri pe care le pot face, ${a}:`, suggestions: [...EXAMPLES].slice(0, 6) }
+
+      case 'unknown':
+        return { text: pick(R.unknown(a), rng), suggestions: cmd.suggestions }
+    }
+    return { text: pick(R.unknown(a), rng) }
+  }
+
+  /** Text → parse (cu proiectele cunoscute) → execute. */
+  async function handle(text: string): Promise<Reply> {
+    const projects = (await repos.projects.list()).map((p) => p.name)
+    return execute(parse(text, { now: now(), projects }))
+  }
+
+  return { execute, handle, canUndo: () => undoStack.length > 0 }
+}
+
+export type Executor = ReturnType<typeof createExecutor>

@@ -9,8 +9,8 @@
   - [x] 2c — Notițe (UI)
 - [ ] Etapa 3 — Parser + voce + teste (în lucru)
   - [x] 3a — parser + date în română + teste
-  - [ ] 3b — executor (comenzi → acțiuni pe repos) + răspunsuri Jarvis + undo, legat de inputul de pe Acasă  ← URMEAZĂ
-  - [ ] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)
+  - [x] 3b — executor + răspunsuri Jarvis + undo, legat de inputul de pe Acasă
+  - [ ] 3c — voce (SpeechRecognition ro-RO, speechSynthesis, reactor)  ← URMEAZĂ
 - [ ] Etapa 4 — Briefing, obiceiuri, focus, vreme
 - [ ] Etapa 4b — Design 3D (șabloane parametrice, vizualizare 3D, materiale, export STL)
 - [ ] Etapa 5 — Căutare, setări, dispozitive, backup, șlefuire
@@ -60,6 +60,13 @@
 - `src/brain/types.ts` (Command), `src/brain/parser.ts` (reguli ordonate; proiecte cunoscute pt. separare proiect/titlu; prioritate; sugestii pt. necunoscute; EXAMPLES).
 - Teste: 28 date + 57 fraze parser (≥40 cerute). Total 128 teste OK.
 
+## Etapa 3b — ce s-a făcut
+- `src/brain/executor.ts`: createExecutor(repos) → execute(Command)/handle(text) → Reply {text, navigate?, suggestions?}; stivă undo (max 20) pt. adăugare/bifare (inclusiv apariția recurentă)/ștergere/notiță/proiect; potrivire fuzzy `src/brain/match.ts` (ambiguu → întreabă „care dintre…”).
+- `src/brain/responses.ts`: replici variate (rng injectabil), adresare „domnule”/„Vic” din setări.
+- Vreme/obiceiuri/focus/briefing/design răspund „vine în Etapa 4/4b” până sunt implementate.
+- `src/app/brainContext.tsx`: BrainProvider (istoric conversație, reactor „speaking”, navigare); HomePage: chat, sugestii clicabile, comenzi exemplu.
+- 137 teste OK (9 executor), flux e2e fără erori.
+
 ## Previzualizare în Claude
 - Link: https://claude.ai/artifact/4mtMF8T8Bf2zobb8VV5c7J (doar pentru Vic). Build: `BASE_PATH=./ VITE_NO_SW=1 npx vite build --outDir ../jarvis-preview`, apoi șterge sw.js/workbox/manifest și publică fișierele.
 - În cadrul Claude: fără microfon, fără PWA; dacă IndexedDB e blocat, datele sunt doar în memorie (fallback `openLocalDB`).
@@ -70,8 +77,7 @@
 - Pages: Settings → Pages → Source = GitHub Actions (făcut de Vic).
 
 ## Următorii pași concreți
-1. 3b: `src/brain/executor.ts` (Command → acțiuni prin Repos; potrivire fuzzy task/proiect după query; habit/focus/vreme/briefing doar răspuns „vine în Etapa 4” până atunci; undo prin stivă de acțiuni inverse), `src/brain/responses.ts` (replici variate, „domnule”/„Vic”), HomePage folosește parse+execute, nav.open navighează.
-2. 3c: voce.
+1. 3c: `src/voice/recognition.ts` (SpeechRecognition ro-RO, interimResults, stări), `src/voice/synthesis.ts` (alege voce ro-RO dacă există, rata din setări), MicButton → ascultă → brain.send; Jarvis citește răspunsul dacă voiceOn; reactor listening/speaking legat de evenimentele reale; microfon ascuns elegant dacă nu e suportat.
 
 ## Decizii
 - Vic vrea sesiuni noi per sub-etapă și la final DOAR un rezumat scurt (economie de tokeni).

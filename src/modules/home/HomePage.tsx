@@ -1,70 +1,80 @@
-import { useState, type FormEvent } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Reactor } from '../../ui/Reactor'
 import { Icon } from '../../ui/Icon'
 import { useJarvis } from '../../app/jarvisState'
+import { useBrain } from '../../app/brainContext'
 import { formatDateRo, greetingFor } from '../../lib/greeting'
 
-interface Line { from: 'vic' | 'jarvis'; text: string }
-
-// Până la Etapa 3 (parserul), Jarvis răspunde politicos că învață încă.
-const PLACEHOLDER_REPLIES = [
-  'Notat, domnule. Din păcate, cortexul meu lingvistic se instalează abia în Etapa 3.',
-  'Am auzit, Vic. Momentan sunt doar o carcasă foarte elegantă.',
-  'Comanda e în coadă. Procesorul de limbaj română sosește curând.',
-]
+const HINTS = ['ce am azi', 'adaugă task cumpără filament mâine la 5', 'notează idee pentru Roblox', 'ajutor']
 
 export default function HomePage() {
   const { reactor, setReactor } = useJarvis()
+  const { log, busy, send } = useBrain()
   const [text, setText] = useState('')
-  const [log, setLog] = useState<Line[]>([])
+  const endRef = useRef<HTMLDivElement>(null)
   const now = new Date()
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [log.length])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const t = text.trim()
-    if (!t) return
-    const reply = PLACEHOLDER_REPLIES[Math.floor(Math.random() * PLACEHOLDER_REPLIES.length)]!
-    setLog((l): Line[] => [...l, { from: 'vic' as const, text: t }, { from: 'jarvis' as const, text: reply }].slice(-6))
+    if (!text.trim() || busy) return
+    void send(text)
     setText('')
-    // scurtă animație „vorbește”
-    setReactor('speaking')
-    setTimeout(() => setReactor('idle'), 1800)
   }
 
   return (
-    <section className="mx-auto flex max-w-2xl flex-col items-center px-4 pt-8 md:pt-14">
+    <section className="mx-auto flex max-w-2xl flex-col items-center px-4 pt-6 md:pt-12">
       <motion.p className="font-hud text-xs tracking-[0.3em] text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         {formatDateRo(now).toUpperCase()}
       </motion.p>
-      <motion.h1 className="hud-title glow mt-2 text-center text-xl md:text-2xl"
-        initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
+      <motion.h1 className="hud-title glow mt-2 text-center text-xl md:text-2xl" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
         {greetingFor(now)}, Vic
       </motion.h1>
 
-      <button className="mt-8 rounded-full" aria-label="Reactor"
-        onClick={() => setReactor(reactor === 'idle' ? 'listening' : 'idle')}>
-        <Reactor state={reactor} size={230} />
+      <button className="mt-6 rounded-full" aria-label="Reactor" onClick={() => setReactor(reactor === 'idle' ? 'listening' : 'idle')}>
+        <Reactor state={reactor} size={log.length ? 170 : 230} />
       </button>
-      <p className="mt-4 h-5 font-hud text-xs tracking-widest text-cyan-dim">
+      <p className="mt-3 h-5 font-hud text-xs tracking-widest text-cyan-dim">
         {reactor === 'listening' ? 'ASCULT…' : reactor === 'speaking' ? 'RĂSPUND…' : 'ÎN AȘTEPTARE'}
       </p>
 
-      <div className="mt-6 w-full space-y-2" aria-live="polite">
-        {log.map((l, i) => (
-          <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-            className={`rounded-lg px-3 py-2 text-sm ${l.from === 'vic' ? 'ml-10 bg-cyan/10 text-right' : 'hud-panel mr-10'}`}>
-            {l.text}
-          </motion.p>
-        ))}
+      <div className="mt-4 w-full space-y-2" aria-live="polite">
+        <AnimatePresence initial={false}>
+          {log.map((l) => (
+            <motion.div key={l.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+              className={l.from === 'vic' ? 'ml-10 flex justify-end' : 'mr-6'}>
+              <div className={`rounded-lg px-3 py-2 text-sm ${l.from === 'vic' ? 'bg-cyan/10' : 'hud-panel'}`}>
+                {l.text}
+                {l.suggestions && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {l.suggestions.map((s) => (
+                      <button key={s} onClick={() => void send(s)} className="rounded-full border border-cyan/40 px-2.5 py-1 text-xs text-cyan">„{s}”</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        <div ref={endRef} />
       </div>
 
       <form onSubmit={submit} className="hud-panel mt-4 flex w-full items-center gap-2 p-2 transition-colors focus-within:border-cyan/60">
         <input id="command-input" value={text} onChange={(e) => setText(e.target.value)}
-          placeholder="Scrie o comandă… ex: ce am azi?" autoComplete="off"
+          placeholder="Scrie o comandă… ex: ce am azi?" autoComplete="off" enterKeyHint="send"
           className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-text placeholder:text-muted focus:outline-none focus-visible:outline-none" />
-        <button type="submit" aria-label="Trimite" className="rounded-lg p-2 text-cyan"><Icon name="send" /></button>
+        <button type="submit" disabled={busy} aria-label="Trimite" className="rounded-lg p-2 text-cyan disabled:opacity-40"><Icon name="send" /></button>
       </form>
+
+      {log.length === 0 && (
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+          {HINTS.map((h) => (
+            <button key={h} onClick={() => void send(h)} className="rounded-full border border-line px-3 py-1 text-xs text-muted">{h}</button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

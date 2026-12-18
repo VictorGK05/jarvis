@@ -5,6 +5,7 @@ import { modules } from '../modules/registry'
 import { Icon } from '../ui/Icon'
 import { hasSpeechRecognition } from '../lib/voiceSupport'
 import { JarvisProvider, useJarvis } from './jarvisState'
+import { BrainProvider } from './brainContext'
 
 const primary = modules.filter((m) => m.nav === 'primary')
 const more = modules.filter((m) => m.nav === 'more')
@@ -12,7 +13,9 @@ const more = modules.filter((m) => m.nav === 'more')
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <JarvisProvider>
-      <Shell>{children}</Shell>
+      <BrainProvider>
+        <Shell>{children}</Shell>
+      </BrainProvider>
     </JarvisProvider>
   )
 }

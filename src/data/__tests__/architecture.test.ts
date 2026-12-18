@@ -6,6 +6,7 @@ import { join } from 'node:path'
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f)
+    if (f === '__tests__') return []  // testele pot folosi adaptorul local direct
     return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(p) ? [p] : []
   })
 }
